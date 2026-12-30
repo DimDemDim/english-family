@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Family</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --duo-green: #58cc02;
+      --duo-green-dark: #46a302;
+      --duo-blue: #1cb0f6;
+      --duo-blue-dark: #1899d6;
+      --duo-red: #ff4b4b;
+      --duo-red-dark: #ea2b2b;
+      --duo-gold: #ffc800;
+      --duo-gold-dark: #e5b400;
+      --duo-purple: #ce82ff;
+      --duo-purple-dark: #a568cc;
+      --correct-bg: #d7ffb8;
+      --correct-text: #46a302;
+      --wrong-bg: #ffdfe0;
+      --wrong-text: #ea2b2b;
+      --shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --bg: #131f24;
+      --surface: #202f36;
+      --surface-2: #18252b;
+      --text: #f1f7fb;
+      --muted: #9eb3bd;
+      --border: #37464f;
+      --border-strong: #4a5d68;
+      --correct-bg: #1e3b12;
+      --correct-text: #7ee73c;
+      --wrong-bg: #461c1f;
+      --wrong-text: #ff7b7b;
+      --shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Nunito', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .surface-2 {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+    }
+
+    .text-muted { color: var(--muted); }
+
+    /* Тактильные 3D-кнопки в стиле Duolingo */
+    .duo-btn {
+      border-radius: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .duo-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      border-bottom-width: 1px !important;
+    }
+    .duo-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .duo-btn-green {
+      background: var(--duo-green);
+      color: #ffffff;
+      border-bottom: 4px solid var(--duo-green-dark);
+    }
+    .duo-btn-blue {
+      background: var(--duo-blue);
+      color: #ffffff;
+      border-bottom: 4px solid var(--duo-blue-dark);
+    }
+    .duo-btn-red {
+      background: var(--duo-red);
+      color: #ffffff;
+      border-bottom: 4px solid var(--duo-red-dark);
+    }
+    .duo-btn-gold {
+      background: var(--duo-gold);
+      color: #5c4300;
+      border-bottom: 4px solid var(--duo-gold-dark);
+    }
+    .duo-btn-neutral {
+      background: var(--surface);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-bottom: 4px solid var(--border-strong);
+    }
+    .duo-option {
+      background: var(--surface);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-bottom: 4px solid var(--border-strong);
+      border-radius: 1rem;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+    .duo-option:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+    .duo-option.selected {
+      background: rgba(28, 176, 246, 0.14);
+      border-color: var(--duo-blue);
+      border-bottom-color: var(--duo-blue-dark);
+      color: var(--duo-blue-dark);
+    }
+    [data-theme="dark"] .duo-option.selected {
+      color: #7dd3fc;
+    }
+    .duo-option.correct-mark {
+      background: var(--correct-bg);
+      border-color: var(--duo-green);
+      border-bottom-color: var(--duo-green-dark);
+      color: var(--correct-text);
+    }
+    .duo-option.wrong-mark {
+      background: var(--wrong-bg);
+      border-color: var(--duo-red);
+      border-bottom-color: var(--duo-red-dark);
+      color: var(--wrong-text);
+    }
+
+    .speaking-active {
+      background: linear-gradient(135deg, #f59e0b, #ea580c) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+      animation: speakPulse 0.9s ease-in-out infinite;
+    }
+
+    @keyframes speakPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+      50% { transform: scale(1.04); box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.22s ease-out forwards; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .shake { animation: shake 0.3s ease; }
+
+    .feedback-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      border-top: 2px solid transparent;
+      animation: slideUp 0.2s ease-out forwards;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .feedback-correct {
+      background: var(--correct-bg);
+      color: var(--correct-text);
+      border-top-color: var(--duo-green);
+    }
+    .feedback-wrong {
+      background: var(--wrong-bg);
+      color: var(--wrong-text);
+      border-top-color: var(--duo-red);
+    }
+
+    .modal-backdrop {
+      background: rgba(2, 6, 23, 0.65);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body>
+  <!-- Верхняя шапка приложения -->
+  <header class="sticky top-0 z-30 border-b-2" style="background: var(--surface); border-color: var(--border);">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <button type="button" id="brandBtn" class="flex items-center gap-2.5 text-left">
+        <span class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg text-white font-black shadow-sm" style="background: linear-gradient(135deg, #58cc02, #1cb0f6);">
+          EF
+        </span>
+        <div>
+          <div id="appTitleHeader" class="font-black text-lg leading-tight">English Family</div>
+          <div class="text-xs font-bold text-muted">10–15 минут каждый день</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="themeToggleBtn" class="w-10 h-10 rounded-2xl duo-btn duo-btn-neutral flex items-center justify-center text-lg" title="Переключить тему" aria-label="Переключить тему">🌙</button>
+        <button type="button" id="settingsBtn" class="w-10 h-10 rounded-2xl duo-btn duo-btn-neutral flex items-center justify-center text-lg" title="Настройки" aria-label="Настройки">⚙️</button>
+        <button type="button" id="progressBtn" class="px-3.5 h-10 duo-btn duo-btn-green text-sm flex items-center gap-1.5">
+          <span>📊</span>
+          <span class="hidden sm:inline">Семья</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основная рабочая область -->
+  <main id="appRoot" class="max-w-3xl mx-auto px-4 py-6 pb-48"></main>
+
+  <!-- Нижняя панель проверки / обратной связи (как в Duolingo) -->
+  <div id="bottomBar" class="hidden"></div>
+
+  <!-- Toast уведомления -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-2xl text-white font-black text-sm shadow-xl flex items-center gap-2">
+    <span id="toastIcon">✨</span>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- Модальное окно настроек -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="card w-full max-w-sm p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-black">⚙️ Настройки</h3>
+        <button type="button" id="closeSettingsBtn" class="w-9 h-9 rounded-full surface-2 font-black">✕</button>
+      </div>
+      <label for="appNameInput" class="block text-sm font-bold text-muted mb-1.5">Название приложения</label>
+      <input id="appNameInput" type="text" maxlength="32" class="w-full px-4 py-3 rounded-2xl surface-2 font-bold mb-4 focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="English Family" />
+      <div class="flex items-center justify-between p-3.5 rounded-2xl surface-2 mb-5">
+        <div>
+          <div class="text-sm font-extrabold">Тёмная тема</div>
+          <div class="text-xs font-semibold text-muted">Сохраняется на устройстве</div>
+        </div>
+        <button type="button" id="settingsThemeBtn" class="px-4 py-2 rounded-xl font-black text-xs text-white" style="background: #334155;">🌙 Вкл</button>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" id="cancelSettingsBtn" class="flex-1 py-3 duo-btn duo-btn-neutral">Отмена</button>
+        <button type="button" id="saveSettingsBtn" class="flex-1 py-3 duo-btn duo-btn-blue">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно редактирования профиля -->
+  <div id="editProfileModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="card w-full max-w-sm p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-black">✏️ Профиль</h3>
+        <button type="button" id="closeEditProfileBtn" class="w-9 h-9 rounded-full surface-2 font-black">✕</button>
+      </div>
+      <label for="editProfileNameInput" class="block text-sm font-bold text-muted mb-1.5">Имя</label>
+      <input id="editProfileNameInput" type="text" maxlength="20" class="w-full px-4 py-3 rounded-2xl surface-2 font-bold mb-4 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+      <div class="text-sm font-bold text-muted mb-2">Аватар</div>
+      <div id="avatarPicker" class="grid grid-cols-5 gap-2 mb-5"></div>
+      <div class="flex gap-2">
+        <button type="button" id="cancelEditProfileBtn" class="flex-1 py-3 duo-btn duo-btn-neutral">Отмена</button>
+        <button type="button" id="saveEditProfileBtn" class="flex-1 py-3 duo-btn duo-btn-green">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно сброса прогресса -->
+  <div id="confirmResetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="card w-full max-w-sm p-6 fade-in text-center">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h3 class="text-xl font-black mb-2">Сбросить прогресс?</h3>
+      <p id="confirmResetText" class="text-sm text-muted font-semibold mb-5">Все звёздочки, XP и серия дней будут обнулены.</p>
+      <div class="flex gap-2">
+        <button type="button" id="cancelResetBtn" class="flex-1 py-3 duo-btn duo-btn-neutral">Отмена</button>
+        <button type="button" id="doResetBtn" class="flex-1 py-3 duo-btn duo-btn-red">Сбросить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= КОНСТАНТЫ И ХРАНИЛИЩЕ ================= */
+      const STORAGE_KEY_PROFILES = 'ef_duo_v4_profiles';
+      const STORAGE_KEY_APP_NAME = 'ef_duo_v4_app_name';
+      const STORAGE_KEY_THEME = 'ef_duo_v4_theme';
+
+      const AVATARS = ['🦁', '🐱', '🦄', '🦊', '🐼', '🚀', '🌟', '🎧', '⚽', '👑'];
+
+      const DEFAULT_PROFILES = [
+        { id: 'dani', name: 'Dani', ageLabel: '4 года', level: 'Beginner • Карточки и игра', avatar: '🦁', accent: '#f59e0b', stars: 0, xp: 0, streak: 0, lastDone: null },
+        { id: 'dari', name: 'Dari', ageLabel: '10 лет', level: 'Elementary • Active Recall', avatar: '🦊', accent: '#1cb0f6', stars: 0, xp: 0, streak: 0, lastDone: null },
+        { id: 'jasmine', name: 'Jasmine', ageLabel: '11 лет', level: 'Elementary+ • Идиомы и диалоги', avatar: '🦄', accent: '#a855f7', stars: 0, xp: 0, streak: 0, lastDone: null },
+        { id: 'daddy', name: 'Daddy', ageLabel: '40+ лет', level: 'Pre-Intermediate • Грамматика', avatar: '🎧', accent: '#58cc02', stars: 0, xp: 0, streak: 0, lastDone: null }
+      ];
+
+      /* ================= ДАННЫЕ ДЛЯ DANI (4 года) ================= */
+      const DANI_TOPICS = {
+        animals: {
+          title: 'Животные', icon: '🐾',
+          words: [
+            { en: 'Cat', ru: 'Кошка', emoji: '🐱' },
+            { en: 'Dog', ru: 'Собака', emoji: '🐶' },
+            { en: 'Lion', ru: 'Лев', emoji: '🦁' },
+            { en: 'Rabbit', ru: 'Зайчик', emoji: '🐰' },
+            { en: 'Bear', ru: 'Медведь', emoji: '🐻' },
+            { en: 'Duck', ru: 'Утка', emoji: '🦆' }
+          ]
+        },
+        colors: {
+          title: 'Цвета', icon: '🎨',
+          words: [
+            { en: 'Red', ru: 'Красный', emoji: '🔴' },
+            { en: 'Blue', ru: 'Синий', emoji: '🔵' },
+            { en: 'Yellow', ru: 'Жёлтый', emoji: '🟡' },
+            { en: 'Green', ru: 'Зелёный', emoji: '🟢' },
+            { en: 'Orange', ru: 'Оранжевый', emoji: '🟠' },
+            { en: 'Purple', ru: 'Фиолетовый', emoji: '🟣' }
+          ]
+        },
+        food: {
+          title: 'Фрукты и еда', icon: '🍎',
+          words: [
+            { en: 'Apple', ru: 'Яблоко', emoji: '🍎' },
+            { en: 'Banana', ru: 'Банан', emoji: '🍌' },
+            { en: 'Milk', ru: 'Молоко', emoji: '🥛' },
+            { en: 'Bread', ru: 'Хлеб', emoji: '🍞' },
+            { en: 'Cheese', ru: 'Сыр', emoji: '🧀' },
+            { en: 'Cookie', ru: 'Печенье', emoji: '🍪' }
+          ]
+        },
+        toys: {
+          title: 'Игрушки и числа', icon: '🧸',
+          words: [
+            { en: 'Ball', ru: 'Мячик', emoji: '⚽' },
+            { en: 'Car', ru: 'Машинка', emoji: '🚗' },
+            { en: 'One', ru: 'Один', emoji: '1️⃣' },
+            { en: 'Two', ru: 'Два', emoji: '2️⃣' },
+            { en: 'Three', ru: 'Три', emoji: '3️⃣' },
+            { en: 'Star', ru: 'Звезда', emoji: '⭐' }
+          ]
+        }
+      };
+
+      /* ================= УРОКИ В СТИЛЕ DUOLINGO (DARI / JASMINE / DADDY) ================= */
+      const LESSONS = {
+        dari: [
+          {
+            id: 'dari-daily',
+            title: 'Мой день и школа',
+            icon: '☀️',
+            exercises: [
+              {
+                type: 'new_word',
+                emoji: '🍎',
+                en: 'Apple',
+                ru: 'Яблоко',
+                options: ['Яблоко', 'Банан', 'Молоко', 'Хлеб'],
+                exEn: 'I eat a red apple every morning.',
+                exRu: 'Я ем красное яблоко каждое утро.'
+              },
+              {
+                type: 'new_word',
+                emoji: '🎒',
+                en: 'Backpack',
+                ru: 'Рюкзак',
+                options: ['Тетрадь', 'Рюкзак', 'Карандаш', 'Парта'],
+                exEn: 'My backpack is blue and ready for school.',
+                exRu: 'Мой рюкзак синий и готов к школе.'
+              },
+              {
+                type: 'listen',
+                en: 'Breakfast',
+                ru: 'Завтрак',
+                options: ['Ужин', 'Перемена', 'Завтрак', 'Урок'],
+                exEn: 'I have pancakes for breakfast.',
+                exRu: 'На завтрак у меня блинчики.'
+              },
+              {
+                type: 'reverse',
+                promptRu: 'Домашнее задание',
+                en: 'Homework',
+                options: ['Homework', 'Weekend', 'Morning', 'Classroom'],
+                exEn: 'I do my homework after school.',
+                exRu: 'Я делаю домашнее задание после школы.'
+              },
+              {
+                type: 'builder',
+                promptRu: 'Я просыпаюсь в семь часов.',
+                words: ['I', 'wake', 'up', 'at', 'seven', 'o\'clock.'],
+                correct: 'I wake up at seven o\'clock.',
+                exEn: 'I wake up at seven o\'clock.',
+                exRu: 'Я просыпаюсь в семь часов.'
+              },
+              {
+                type: 'dialogue',
+                contextRu: 'Мама утром спрашивает перед школой:',
+                speakerEn: 'Are you ready for school?',
+                speakerRu: 'Ты готова к школе?',
+                options: ['Yes, I have my backpack!', 'I am sleeping yesterday.', 'Blue table very good.', 'No, I am an apple.'],
+                correct: 'Yes, I have my backpack!',
+                exEn: 'Are you ready for school? — Yes, I have my backpack!',
+                exRu: 'Ты готова к школе? — Да, у меня есть мой рюкзак!'
+              }
+            ]
+          },
+          {
+            id: 'dari-hobbies',
+            title: 'Хобби и друзья',
+            icon: '⚽',
+            exercises: [
+              {
+                type: 'new_word',
+                emoji: '🤝',
+                en: 'Friendly',
+                ru: 'Дружелюбный',
+                options: ['Сердитый', 'Дружелюбный', 'Тихий', 'Сонный'],
+                exEn: 'My classmates are very friendly.',
+                exRu: 'Мои одноклассники очень дружелюбные.'
+              },
+              {
+                type: 'listen',
+                en: 'Weekend',
+                ru: 'Выходные',
+                options: ['Понедельник', 'Выходные', 'Утро', 'Каникулы'],
+                exEn: 'On the weekend we visit Grandma.',
+                exRu: 'На выходных мы навещаем бабушку.'
+              },
+              {
+                type: 'reverse',
+                promptRu: 'Увлекательный',
+                en: 'Exciting',
+                options: ['Boring', 'Exciting', 'Slow', 'Cold'],
+                exEn: 'This game is really exciting!',
+                exRu: 'Эта игра действительно увлекательная!'
+              },
+              {
+                type: 'builder',
+                promptRu: 'Наша команда выиграла матч.',
+                words: ['Our', 'team', 'won', 'the', 'match.'],
+                correct: 'Our team won the match.',
+                exEn: 'Our team won the match.',
+                exRu: 'Наша команда выиграла матч.'
+              },
+              {
+                type: 'dialogue',
+                contextRu: 'Подруга спрашивает про свободное время:',
+                speakerEn: 'What is your favorite hobby?',
+                speakerRu: 'Какое у тебя любимое хобби?',
+                options: ['I love drawing funny animals.', 'My pencil is on the floor.', 'At six o\'clock morning.', 'Yes, it is Monday.'],
+                correct: 'I love drawing funny animals.',
+                exEn: 'What is your favorite hobby? — I love drawing funny animals.',
+                exRu: 'Какое у тебя любимое хобби? — Я люблю рисовать смешных животных.'
+              }
+            ]
+          }
+        ],
+
+        jasmine: [
+          {
+            id: 'jasmine-travel',
+            title: 'Путешествия и идиомы',
+            icon: '✈️',
+            exercises: [
+              {
+                type: 'new_word',
+                emoji: '🗺️',
+                en: 'Adventure',
+                ru: 'Приключение',
+                options: ['Расписание', 'Приключение', 'Остановка', 'Билет'],
+                exEn: 'Our summer trip was a great adventure.',
+                exRu: 'Наша летняя поездка была отличным приключением.'
+              },
+              {
+                type: 'new_word',
+                emoji: '🍰',
+                en: 'A piece of cake',
+                ru: 'Проще простого',
+                options: ['Очень дорого', 'Слишком сложно', 'Проще простого', 'Невкусно'],
+                exEn: 'That English quiz was a piece of cake!',
+                exRu: 'Тот тест по английскому был проще простого!'
+              },
+              {
+                type: 'listen',
+                en: 'Explore',
+                ru: 'Исследовать',
+                options: ['Забывать', 'Исследовать', 'Закрывать', 'Покупать'],
+                exEn: 'We want to explore the old city.',
+                exRu: 'Мы хотим исследовать старый город.'
+              },
+              {
+                type: 'reverse',
+                promptRu: 'Погода',
+                en: 'Weather',
+                options: ['Weather', 'Water', 'Window', 'Winter'],
+                exEn: 'The weather is sunny and warm today.',
+                exRu: 'Сегодня погода солнечная и тёплая.'
+              },
+              {
+                type: 'builder',
+                promptRu: 'Мы хотим исследовать старый город.',
+                words: ['We', 'want', 'to', 'explore', 'the', 'old', 'city.'],
+                correct: 'We want to explore the old city.',
+                exEn: 'We want to explore the old city.',
+                exRu: 'Мы хотим исследовать старый город.'
+              },
+              {
+                type: 'dialogue',
+                contextRu: 'После контрольной одноклассница спрашивает:',
+                speakerEn: 'How was the test today?',
+                speakerRu: 'Как прошёл сегодняшний тест?',
+                options: ['It was a piece of cake!', 'I am eating a souvenir.', 'Yesterday is sunny.', 'My bag is green.'],
+                correct: 'It was a piece of cake!',
+                exEn: 'How was the test today? — It was a piece of cake!',
+                exRu: 'Как прошёл сегодняшний тест? — Проще простого!'
+              }
+            ]
+          },
+          {
+            id: 'jasmine-goals',
+            title: 'Мечты и проекты',
+            icon: '💡',
+            exercises: [
+              {
+                type: 'new_word',
+                emoji: '🚀',
+                en: 'Improve',
+                ru: 'Улучшать',
+                options: ['Ломать', 'Прятать', 'Улучшать', 'Ждать'],
+                exEn: 'Daily practice helps improve my English.',
+                exRu: 'Ежедневная практика помогает улучшать мой английский.'
+              },
+              {
+                type: 'new_word',
+                emoji: '🌙',
+                en: 'Once in a blue moon',
+                ru: 'Очень редко',
+                options: ['Каждый день', 'Очень редко', 'Вовремя', 'Поздно ночью'],
+                exEn: 'We see snow here once in a blue moon.',
+                exRu: 'Мы видим здесь снег очень редко.'
+              },
+              {
+                type: 'reverse',
+                promptRu: 'Уверенный в себе',
+                en: 'Confident',
+                options: ['Confident', 'Careful', 'Curious', 'Quiet'],
+                exEn: 'She feels confident speaking English.',
+                exRu: 'Она чувствует себя уверенно, говоря по-английски.'
+              },
+              {
+                type: 'builder',
+                promptRu: 'Моя цель — прочитать книгу на английском.',
+                words: ['My', 'goal', 'is', 'to', 'read', 'a', 'book', 'in', 'English.'],
+                correct: 'My goal is to read a book in English.',
+                exEn: 'My goal is to read a book in English.',
+                exRu: 'Моя цель — прочитать книгу на английском.'
+              },
+              {
+                type: 'dialogue',
+                contextRu: 'Учитель спрашивает о твоём секрете успеха:',
+                speakerEn: 'How do you improve your English so fast?',
+                speakerRu: 'Как ты так быстро улучшаешь свой английский?',
+                options: ['I practice for 15 minutes every day.', 'It is raining on the desk.', 'I ate a blue moon.', 'Because of Tuesday.'],
+                correct: 'I practice for 15 minutes every day.',
+                exEn: 'I practice for 15 minutes every day.',
+                exRu: 'Я практикуюсь по 15 минут каждый день.'
+              }
+            ]
+          }
+        ],
+
+        daddy: [
+          {
+            id: 'daddy-work',
+            title: 'Работа и фразовые глаголы',
+            icon: '💼',
+            exercises: [
+              {
+                type: 'new_word',
+                emoji: '📅',
+                en: 'Schedule a meeting',
+                ru: 'Назначить встречу',
+                options: ['Отменить поездку', 'Назначить встречу', 'Подписать договор', 'Опоздать на звонок'],
+                exEn: 'Let\'s schedule a meeting for Tuesday morning.',
+                exRu: 'Давайте назначим встречу на утро вторника.'
+              },
+              {
+                type: 'new_word',
+                emoji: '☕',
+                en: 'Catch up',
+                ru: 'Обсудить новости / наверстать',
+                options: ['Сдаться', 'Закончить раньше', 'Обсудить новости / наверстать', 'Выйти из офиса'],
+                exEn: 'Let\'s catch up over coffee tomorrow.',
+                exRu: 'Давайте завтра за кофе обсудим все новости.'
+              },
+              {
+                type: 'listen',
+                en: 'We need to meet the deadline this Friday.',
+                ru: 'Нам нужно уложиться в срок в эту пятницу.',
+                options: [
+                  'Мы уже закончили проект вчера.',
+                  'Нам нужно уложиться в срок в эту пятницу.',
+                  'Мы перенесли встречу на понедельник.',
+                  'Нам нужен новый ноутбук в офис.'
+                ],
+                exEn: 'We need to meet the deadline this Friday.',
+                exRu: 'Нам нужно уложиться в срок в эту пятницу.'
+              },
+              {
+                type: 'reverse',
+                promptRu: 'Грамматика: «С нетерпением жду встречи с вами» (look forward to + V-ing)',
+                en: 'I look forward to meeting you.',
+                options: [
+                  'I look forward to meet you.',
+                  'I look forward to meeting you.',
+                  'I look forward meeting you.',
+                  'I am looking forward meet you.'
+                ],
+                exEn: 'I look forward to meeting you next week.',
+                exRu: 'Я с нетерпением жду встречи с вами на следующей неделе.'
+              },
+              {
+                type: 'builder',
+                promptRu: 'Я уже отправил отчёт сегодня утром.',
+                words: ['I', 'have', 'already', 'sent', 'the', 'report', 'this', 'morning.'],
+                correct: 'I have already sent the report this morning.',
+                exEn: 'I have already sent the report this morning.',
+                exRu: 'Я уже отправил отчёт сегодня утром. (Present Perfect для результата)'
+              },
+              {
+                type: 'dialogue',
+                contextRu: 'Коллега просит перенести рабочий созвон:',
+                speakerEn: 'Could we reschedule our call to Thursday?',
+                speakerRu: 'Можем ли мы перенести наш звонок на четверг?',
+                options: [
+                  'Sure, Thursday afternoon works for me.',
+                  'Yes, I am going to yesterday.',
+                  'No, coffee is very meeting.',
+                  'I ran out of Thursday.'
+                ],
+                correct: 'Sure, Thursday afternoon works for me.',
+                exEn: 'Sure, Thursday afternoon works for me.',
+                exRu: 'Конечно, четверг днём мне подходит.'
+              }
+            ]
+          },
+          {
+            id: 'daddy-travel',
+            title: 'Поездки и живые фразы',
+            icon: '🌍',
+            exercises: [
+              {
+                type: 'new_word',
+                emoji: '⛽',
+                en: 'Run out of',
+                ru: 'Закончиться (о запасе)',
+                options: ['Выбежать из комнаты', 'Закончиться (о запасе)', 'Ускориться', 'Заблудиться'],
+                exEn: 'We ran out of coffee this morning.',
+                exRu: 'Сегодня утром у нас закончился кофе.'
+              },
+              {
+                type: 'new_word',
+                emoji: '🏨',
+                en: 'Make a reservation',
+                ru: 'Забронировать столик / номер',
+                options: ['Забронировать столик / номер', 'Оплатить штраф', 'Сдать багаж', 'Попросить скидку'],
+                exEn: 'I\'d like to make a reservation for four people.',
+                exRu: 'Я хотел бы забронировать столик на четверых.'
+              },
+              {
+                type: 'reverse',
+                promptRu: 'Если пойдёт дождь, мы останемся дома. (1st Conditional)',
+                en: 'If it rains, we will stay at home.',
+                options: [
+                  'If it will rain, we stay at home.',
+                  'If it rains, we will stay at home.',
+                  'If it rained, we will stay at home.',
+                  'If it rain, we stayed at home.'
+                ],
+                exEn: 'If it rains, we will stay at home.',
+                exRu: 'Если пойдёт дождь, мы останемся дома.'
+              },
+              {
+                type: 'builder',
+                promptRu: 'Мы по пути в аэропорт.',
+                words: ['We', 'are', 'on', 'the', 'way', 'to', 'the', 'airport.'],
+                correct: 'We are on the way to the airport.',
+                exEn: 'We are on the way to the airport.',
+                exRu: 'Мы по пути в аэропорт.'
+              },
+              {
+                type: 'dialogue',
+                contextRu: 'Администратор в ресторане спрашивает на входе:',
+                speakerEn: 'Good evening! Do you have a reservation?',
+                speakerRu: 'Добрый вечер! У вас есть бронь?',
+                options: [
+                  'Yes, I made a reservation under my name.',
+                  'I run out of airport.',
+                  'Tomorrow is worth coffee.',
+                  'Please schedule a deadline.'
+                ],
+                correct: 'Yes, I made a reservation under my name.',
+                exEn: 'Yes, I made a reservation under my name.',
+                exRu: 'Да, я забронировал столик на своё имя.'
+              }
+            ]
+          }
+        ]
+      };
+
+      /* ================= СОСТОЯНИЕ ================= */
+      let state = {
+        appName: 'English Family',
+        profiles: [],
+        view: 'home', // home | dani | lesson_select | lesson_run | lesson_done | progress
+        activeProfileId: null,
+        editingProfileId: null,
+        resetTargetId: null,
+        // Dani
+        daniTopic: 'animals',
+        daniMode: 'cards',
+        daniCardIdx: 0,
+        daniGameTarget: null,
+        daniGameOptions: [],
+        // Lesson runner
+        activeLesson: null,
+        queue: [], // массив упражнений (с очередью ошибок!)
+        totalInitial: 0,
+        completedCount: 0,
+        mistakesCount: 0,
+        combo: 0,
+        selectedOption: null,
+        builderPicked: [],
+        showDialogueRu: false,
+        checked: false,
+        isCorrect: false,
+        // Timer
+        timerMinutes: 10,
+        timerSecondsLeft: 600,
+        timerRunning: false,
+        timerInterval: null
+      };
+
+      /* ================= ХРАНИЛИЩЕ ================= */
+      function getTodayKey() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function loadState() {
+        try {
+          const n = localStorage.getItem(STORAGE_KEY_APP_NAME);
+          if (n) state.appName = n;
+        } catch (e) {}
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_PROFILES);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === 4) {
+              state.profiles = parsed;
+            }
+          }
+        } catch (e) {}
+        if (state.profiles.length !== 4) {
+          state.profiles = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+        }
+      }
+
+      function saveProfiles() {
+        try {
+          localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(state.profiles));
+        } catch (e) {}
+      }
+
+      function getProfile(id) {
+        return state.profiles.find(function (p) { return p.id === id; });
+      }
+
+      function recordCompletion(profileId, starsEarned, xpEarned) {
+        const p = getProfile(profileId);
+        if (!p) return;
+        const today = getTodayKey();
+        if (p.lastDone !== today) {
+          const y = new Date();
+          y.setDate(y.getDate() - 1);
+          const yKey = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+          p.streak = (p.lastDone === yKey) ? (p.streak + 1) : 1;
+          p.lastDone = today;
+        }
+        p.stars += starsEarned;
+        p.xp = (p.xp || 0) + xpEarned;
+        saveProfiles();
+      }
+
+      /* ================= ТЕМА ================= */
+      function initTheme() {
+        let theme = null;
+        try { theme = localStorage.getItem(STORAGE_KEY_THEME); } catch (e) {}
+        if (!theme) {
+          const darkPref = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          theme = darkPref ? 'dark' : 'light';
+        }
+        applyTheme(theme);
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        try { localStorage.setItem(STORAGE_KEY_THEME, theme); } catch (e) {}
+        const tBtn = document.getElementById('themeToggleBtn');
+        const sBtn = document.getElementById('settingsThemeBtn');
+        if (tBtn) tBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+        if (sBtn) {
+          sBtn.textContent = theme === 'dark' ? '☀️ Выкл' : '🌙 Вкл';
+          sBtn.style.background = theme === 'dark' ? '#f59e0b' : '#334155';
+        }
+      }
+
+      function toggleTheme() {
+        const cur = document.documentElement.getAttribute('data-theme') || 'light';
+        applyTheme(cur === 'dark' ? 'light' : 'dark');
+      }
+
+      /* ================= ОЗВУЧКА (МЕДЛЕННАЯ 0.50× ИСПРАВЛЕНА) ================= */
+      let englishVoice = null;
+      let activeSpeakBtn = null;
+
+      function pickEnglishVoice() {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        englishVoice =
+          voices.find(function (v) { return v.lang === 'en-US'; }) ||
+          voices.find(function (v) { return v.lang === 'en-GB'; }) ||
+          voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('en') === 0; }) ||
+          null;
+        return englishVoice;
+      }
+
+      if ('speechSynthesis' in window) {
+        pickEnglishVoice();
+        if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+          window.speechSynthesis.onvoiceschanged = pickEnglishVoice;
+        }
+      }
+
+      function clearActiveSpeakBtn() {
+        if (activeSpeakBtn) {
+          activeSpeakBtn.classList.remove('speaking-active');
+          if (activeSpeakBtn.dataset.origLabel) {
+            activeSpeakBtn.textContent = activeSpeakBtn.dataset.origLabel;
+          }
+          activeSpeakBtn = null;
+        }
+      }
+
+      function speak(text, isSlow, btnEl) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Озвучка не поддерживается браузером', '🔇', '#f59e0b');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          clearActiveSpeakBtn();
+
+          if (btnEl) {
+            if (!btnEl.dataset.origLabel) btnEl.dataset.origLabel = btnEl.textContent;
+            btnEl.classList.add('speaking-active');
+            if (isSlow) btnEl.textContent = '🐢 0.50×';
+            activeSpeakBtn = btnEl;
+          }
+
+          setTimeout(function () {
+            const utter = new SpeechSynthesisUtterance(text);
+            const v = englishVoice || pickEnglishVoice();
+            if (v) {
+              utter.voice = v;
+              utter.lang = v.lang;
+            } else {
+              utter.lang = 'en-US';
+            }
+            utter.rate = isSlow ? 0.50 : 0.95;
+            utter.pitch = 1.0;
+            utter.onend = clearActiveSpeakBtn;
+            utter.onerror = clearActiveSpeakBtn;
+            window.speechSynthesis.speak(utter);
+          }, 80);
+        } catch (err) {
+          clearActiveSpeakBtn();
+        }
+      }
+
+      /* ================= TOAST ================= */
+      let toastTimer = null;
+      function showToast(text, icon, bg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = text;
+        document.getElementById('toastIcon').textContent = icon || '✨';
+        el.style.background = bg || '#58cc02';
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2200);
+      }
+
+      /* ================= ТАЙМЕР ================= */
+      function stopTimer() {
+        if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+        state.timerRunning = false;
+      }
+
+      function toggleTimer() {
+        if (state.timerRunning) {
+          stopTimer();
+          updateTimerDOM();
+          return;
+        }
+        state.timerRunning = true;
+        updateTimerDOM();
+        state.timerInterval = setInterval(function () {
+          if (state.timerSecondsLeft > 0) {
+            state.timerSecondsLeft--;
+            updateTimerDOM();
+          } else {
+            stopTimer();
+            updateTimerDOM();
+            showToast('Время урока вышло! Молодец!', '⏰', '#58cc02');
+          }
+        }, 1000);
+      }
+
+      function resetTimer(mins) {
+        stopTimer();
+        if (typeof mins === 'number') state.timerMinutes = mins;
+        state.timerSecondsLeft = state.timerMinutes * 60;
+        updateTimerDOM();
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function updateTimerDOM() {
+        const tEl = document.getElementById('timerDisplay');
+        const bEl = document.getElementById('timerToggleBtn');
+        if (tEl) tEl.textContent = formatTime(state.timerSecondsLeft);
+        if (bEl) bEl.textContent = state.timerRunning ? '⏸ Пауза' : '▶️ Старт';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function hideBottomBar() {
+        const bb = document.getElementById('bottomBar');
+        bb.className = 'hidden';
+        bb.innerHTML = '';
+      }
+
+      /* ================= ГЛАВНЫЙ РЕНДЕР ================= */
+      function render() {
+        const root = document.getElementById('appRoot');
+        root.innerHTML = '';
+        hideBottomBar();
+
+        if (state.view === 'home') renderHome(root);
+        else if (state.view === 'dani') renderDani(root);
+        else if (state.view === 'lesson_select') renderLessonSelect(root);
+        else if (state.view === 'lesson_run') renderLessonRun(root);
+        else if (state.view === 'lesson_done') renderLessonDone(root);
+        else if (state.view === 'progress') renderProgress(root);
+      }
+
+      /* --- ЭКРАН ПРОФИЛЕЙ --- */
+      function renderHome(root) {
+        const today = getTodayKey();
+        const wrap = document.createElement('div');
+        wrap.className = 'fade-in';
+        wrap.innerHTML =
+          '<div class="text-center mb-6">' +
+            '<h1 class="text-2xl sm:text-3xl font-black mb-1">Кто сегодня занимается?</h1>' +
+            '<p class="text-muted font-bold text-sm">Выбери профиль • Активное обучение в стиле Duolingo</p>' +
+          '</div>';
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4';
+
+        state.profiles.forEach(function (p) {
+          const doneToday = p.lastDone === today;
+          const card = document.createElement('div');
+          card.className = 'card p-5 flex items-center gap-4 cursor-pointer hover:scale-[1.01] transition';
+          card.addEventListener('click', function () {
+            state.activeProfileId = p.id;
+            if (p.id === 'dani') {
+              state.view = 'dani';
+              state.daniMode = 'cards';
+              state.daniCardIdx = 0;
+            } else {
+              state.view = 'lesson_select';
+            }
+            render();
+          });
+
+          const av = document.createElement('div');
+          av.className = 'w-16 h-16 rounded-2xl flex items-center justify-center text-3xl text-white shrink-0 shadow-sm';
+          av.style.background = p.accent;
+          av.textContent = p.avatar;
+
+          const info = document.createElement('div');
+          info.className = 'flex-1 min-w-0';
+          info.innerHTML =
+            '<div class="flex items-center gap-2 flex-wrap">' +
+              '<span class="text-xl font-black truncate">' + escapeHtml(p.name) + '</span>' +
+              '<span class="text-xs font-extrabold px-2 py-0.5 rounded-full surface-2 text-muted">' + escapeHtml(p.ageLabel) + '</span>' +
+            '</div>' +
+            '<div class="text-xs font-bold text-muted mb-2">' + escapeHtml(p.level) + '</div>' +
+            '<div class="flex items-center gap-2 flex-wrap text-xs font-black">' +
+              '<span class="px-2 py-1 rounded-xl surface-2">⭐ ' + p.stars + '</span>' +
+              '<span class="px-2 py-1 rounded-xl surface-2">🔥 ' + p.streak + ' дн.</span>' +
+              (doneToday
+                ? '<span class="px-2 py-1 rounded-xl text-white" style="background:#58cc02;">✓ Готово</span>'
+                : '<span class="px-2 py-1 rounded-xl text-white" style="background:#f59e0b;">• Ждёт</span>') +
+            '</div>';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'w-9 h-9 rounded-xl surface-2 flex items-center justify-center text-sm shrink-0';
+          editBtn.textContent = '✏️';
+          editBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openEditProfileModal(p.id);
+          });
+
+          card.appendChild(av);
+          card.appendChild(info);
+          card.appendChild(editBtn);
+          grid.appendChild(card);
+        });
+
+        wrap.appendChild(grid);
+        root.appendChild(wrap);
+      }
+
+      /* --- ВЫБОР УРОКА (DARI / JASMINE / DADDY) --- */
+      function renderLessonSelect(root) {
+        const p = getProfile(state.activeProfileId);
+        const list = LESSONS[p.id] || [];
+        const wrap = document.createElement('div');
+        wrap.className = 'fade-in';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2 mb-5 flex-wrap';
+        top.innerHTML =
+          '<button type="button" id="backHomeBtn" class="px-4 py-2 duo-btn duo-btn-neutral text-sm">← Профили</button>' +
+          '<div class="font-black text-lg">' + p.avatar + ' ' + escapeHtml(p.name) + ' • ⭐ ' + p.stars + '</div>';
+        wrap.appendChild(top);
+
+        const banner = document.createElement('div');
+        banner.className = 'card p-4 mb-5 flex items-center gap-3';
+        banner.innerHTML =
+          '<div class="text-3xl">🧠</div>' +
+          '<div>' +
+            '<div class="font-black text-sm sm:text-base">Активное обучение (без подсказок!)</div>' +
+            '<div class="text-xs font-bold text-muted">Сначала выбери перевод сам → нажми «Проверить» → получи разбор и пример с переводом.</div>' +
+          '</div>';
+        wrap.appendChild(banner);
+
+        const grid = document.createElement('div');
+        grid.className = 'space-y-3';
+        list.forEach(function (les) {
+          const item = document.createElement('div');
+          item.className = 'card p-5 flex items-center justify-between gap-3 cursor-pointer hover:scale-[1.01] transition';
+          item.innerHTML =
+            '<div class="flex items-center gap-3.5">' +
+              '<span class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl text-white" style="background:' + p.accent + ';">' + les.icon + '</span>' +
+              '<div>' +
+                '<div class="font-black text-lg">' + escapeHtml(les.title) + '</div>' +
+                '<div class="text-xs font-bold text-muted">' + les.exercises.length + ' заданий • Слова, аудирование, диалог</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="px-4 py-2 duo-btn duo-btn-green text-sm">Начать</span>';
+          item.addEventListener('click', function () {
+            startLesson(les);
+          });
+          grid.appendChild(item);
+        });
+        wrap.appendChild(grid);
+        root.appendChild(wrap);
+
+        document.getElementById('backHomeBtn').addEventListener('click', function () {
+          state.view = 'home';
+          render();
+        });
+      }
+
+      function startLesson(lesson) {
+        state.activeLesson = lesson;
+        state.queue = lesson.exercises.map(function (ex) {
+          return Object.assign({}, ex, { isRetry: false });
+        });
+        state.totalInitial = lesson.exercises.length;
+        state.completedCount = 0;
+        state.mistakesCount = 0;
+        state.combo = 0;
+        resetQuestionState();
+        resetTimer(10);
+        state.view = 'lesson_run';
+        render();
+      }
+
+      function resetQuestionState() {
+        state.selectedOption = null;
+        state.builderPicked = [];
+        state.showDialogueRu = false;
+        state.checked = false;
+        state.isCorrect = false;
+      }
+
+      /* --- ПРОХОЖДЕНИЕ УРОКА (DUOLINGO ENGINE) --- */
+      function renderLessonRun(root) {
+        const current = state.queue[0];
+        if (!current) {
+          state.view = 'lesson_done';
+          const p = getProfile(state.activeProfileId);
+          recordCompletion(p.id, 3, 25);
+          render();
+          return;
+        }
+
+        const pct = Math.min(100, Math.round((state.completedCount / state.totalInitial) * 100));
+        const wrap = document.createElement('div');
+        wrap.className = 'fade-in';
+
+        // Верхняя полоса прогресса + таймер
+        const top = document.createElement('div');
+        top.className = 'flex items-center gap-3 mb-5';
+        top.innerHTML =
+          '<button type="button" id="exitLessonBtn" class="w-9 h-9 rounded-full surface-2 font-black text-muted shrink-0">✕</button>' +
+          '<div class="flex-1 h-4 rounded-full overflow-hidden surface-2">' +
+            '<div class="h-full rounded-full transition-all duration-300" style="width:' + pct + '%; background: var(--duo-green);"></div>' +
+          '</div>' +
+          '<div class="text-xs font-black px-2.5 py-1.5 rounded-xl surface-2 tabular-nums shrink-0 flex items-center gap-1.5">' +
+            '<span>⏱</span><span id="timerDisplay">' + formatTime(state.timerSecondsLeft) + '</span>' +
+            '<button type="button" id="timerToggleBtn" class="px-1.5 py-0.5 rounded-lg text-white text-[10px]" style="background:#1cb0f6;">' + (state.timerRunning ? '⏸ Пауза' : '▶️ Старт') + '</button>' +
+          '</div>';
+        wrap.appendChild(top);
+
+        // Бейджи серии и повтора ошибки
+        const meta = document.createElement('div');
+        meta.className = 'flex items-center gap-2 flex-wrap mb-3';
+        const typeNames = {
+          new_word: '🆕 Новое слово',
+          listen: '🎧 Аудирование',
+          reverse: '🔁 Переведи на английский',
+          builder: '🧩 Собери предложение',
+          dialogue: '💬 Мини-диалог'
+        };
+        meta.innerHTML = '<span class="text-xs font-black uppercase tracking-wide px-3 py-1 rounded-full surface-2" style="color: var(--duo-blue);">' + (typeNames[current.type] || 'Задание') + '</span>';
+        if (current.isRetry) {
+          meta.innerHTML += '<span class="text-xs font-black px-3 py-1 rounded-full text-white" style="background: var(--duo-red);">🔄 Повторим ошибку</span>';
+        }
+        if (state.combo >= 2) {
+          meta.innerHTML += '<span class="text-xs font-black px-3 py-1 rounded-full text-white" style="background: #f59e0b;">🔥 ' + state.combo + ' подряд!</span>';
+        }
+        wrap.appendChild(meta);
+
+        // Карточка задания
+        const card = document.createElement('div');
+        card.className = 'card p-5 sm:p-7';
+
+        if (current.type === 'new_word') {
+          card.innerHTML =
+            '<h2 class="text-xl font-black mb-4">Выбери правильный перевод</h2>' +
+            '<div class="flex items-center gap-4 p-4 rounded-2xl surface-2 mb-5">' +
+              '<span class="text-5xl">' + (current.emoji || '✨') + '</span>' +
+              '<div class="flex-1">' +
+                '<div class="text-2xl sm:text-3xl font-black mb-2">' + escapeHtml(current.en) + '</div>' +
+                '<div class="flex gap-2 flex-wrap">' +
+                  '<button type="button" id="exAudioNorm" class="px-3.5 py-1.5 duo-btn duo-btn-blue text-xs">🔊 Обычный</button>' +
+                  '<button type="button" id="exAudioSlow" class="px-3.5 py-1.5 duo-btn duo-btn-neutral text-xs">🐢 Медленно</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          card.appendChild(buildOptionsGrid(current.options));
+        } else if (current.type === 'listen') {
+          card.innerHTML =
+            '<h2 class="text-xl font-black mb-4">Послушай и выбери перевод</h2>' +
+            '<div class="flex items-center justify-center gap-3 p-6 rounded-2xl surface-2 mb-5">' +
+              '<button type="button" id="exAudioNorm" class="px-6 py-4 duo-btn duo-btn-blue text-base">🔊 Послушать</button>' +
+              '<button type="button" id="exAudioSlow" class="px-5 py-4 duo-btn duo-btn-neutral text-base">🐢 Медленно</button>' +
+            '</div>';
+          card.appendChild(buildOptionsGrid(current.options));
+        } else if (current.type === 'reverse') {
+          card.innerHTML =
+            '<h2 class="text-xl font-black mb-3">Как это сказать по-английски?</h2>' +
+            '<div class="p-4 rounded-2xl surface-2 mb-5 text-xl font-black">' + escapeHtml(current.promptRu) + '</div>';
+          card.appendChild(buildOptionsGrid(current.options));
+        } else if (current.type === 'dialogue') {
+          card.innerHTML =
+            '<h2 class="text-xl font-black mb-2">Выбери лучший ответ</h2>' +
+            '<div class="text-xs font-bold text-muted mb-3">' + escapeHtml(current.contextRu) + '</div>' +
+            '<div class="p-4 rounded-2xl surface-2 mb-5">' +
+              '<div class="text-lg font-black mb-2">“' + escapeHtml(current.speakerEn) + '”</div>' +
+              (state.showDialogueRu ? '<div class="text-sm font-bold text-muted mb-3">Перевод: ' + escapeHtml(current.speakerRu) + '</div>' : '') +
+              '<div class="flex gap-2 flex-wrap">' +
+                '<button type="button" id="exAudioNorm" class="px-3 py-1.5 duo-btn duo-btn-blue text-xs">🔊 Обычный</button>' +
+                '<button type="button" id="exAudioSlow" class="px-3 py-1.5 duo-btn duo-btn-neutral text-xs">🐢 Медленно</button>' +
+                '<button type="button" id="toggleRuBtn" class="px-3 py-1.5 duo-btn duo-btn-neutral text-xs">' + (state.showDialogueRu ? '🙈 Скрыть перевод' : '👁 Перевод') + '</button>' +
+              '</div>' +
+            '</div>';
+          card.appendChild(buildOptionsGrid(current.options));
+        } else if (current.type === 'builder') {
+          card.innerHTML =
+            '<h2 class="text-xl font-black mb-2">Собери предложение из слов</h2>' +
+            '<div class="p-4 rounded-2xl surface-2 mb-4 text-lg font-black">' + escapeHtml(current.promptRu) + '</div>';
+
+          const pickedBox = document.createElement('div');
+          pickedBox.className = 'min-h-[60px] p-3 rounded-2xl surface-2 flex flex-wrap gap-2 mb-4';
+          if (state.builderPicked.length === 0) {
+            pickedBox.innerHTML = '<span class="text-xs font-bold text-muted">Нажимай на слова ниже...</span>';
+          } else {
+            state.builderPicked.forEach(function (w, idx) {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'px-3.5 py-2 duo-btn duo-btn-blue text-sm';
+              chip.textContent = w;
+              chip.disabled = state.checked;
+              chip.addEventListener('click', function () {
+                state.builderPicked.splice(idx, 1);
+                render();
+              });
+              pickedBox.appendChild(chip);
+            });
+          }
+          card.appendChild(pickedBox);
+
+          const poolBox = document.createElement('div');
+          poolBox.className = 'flex flex-wrap gap-2';
+          current.words.forEach(function (w) {
+            const used = state.builderPicked.indexOf(w) !== -1;
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'px-3.5 py-2 duo-btn duo-btn-neutral text-sm';
+            chip.textContent = w;
+            chip.disabled = used || state.checked;
+            if (used) chip.style.opacity = '0.28';
+            chip.addEventListener('click', function () {
+              state.builderPicked.push(w);
+              render();
+            });
+            poolBox.appendChild(chip);
+          });
+          card.appendChild(poolBox);
+        }
+
+        wrap.appendChild(card);
+        root.appendChild(wrap);
+
+        // Привязка кнопок
+        document.getElementById('exitLessonBtn').addEventListener('click', function () {
+          stopTimer();
+          state.view = 'lesson_select';
+          render();
+        });
+        document.getElementById('timerToggleBtn').addEventListener('click', toggleTimer);
+
+        const normBtn = document.getElementById('exAudioNorm');
+        const slowBtn = document.getElementById('exAudioSlow');
+        const speakText = current.type === 'dialogue' ? current.speakerEn : current.en;
+        if (normBtn && speakText) normBtn.addEventListener('click', function () { speak(speakText, false, normBtn); });
+        if (slowBtn && speakText) slowBtn.addEventListener('click', function () { speak(speakText, true, slowBtn); });
+
+        const toggleRu = document.getElementById('toggleRuBtn');
+        if (toggleRu) {
+          toggleRu.addEventListener('click', function () {
+            state.showDialogueRu = !state.showDialogueRu;
+            render();
+          });
+        }
+
+        renderBottomBar(current);
+      }
+
+      function buildOptionsGrid(options) {
+        const cur = state.queue[0];
+        const correctAnswer = cur.type === 'new_word' || cur.type === 'listen' ? cur.ru : (cur.type === 'reverse' ? cur.en : cur.correct);
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+
+        options.forEach(function (opt) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'duo-option p-4 text-left font-black text-base';
+          if (state.checked) {
+            if (opt === correctAnswer) btn.classList.add('correct-mark');
+            else if (opt === state.selectedOption) btn.classList.add('wrong-mark');
+          } else if (opt === state.selectedOption) {
+            btn.classList.add('selected');
+          }
+          btn.textContent = opt;
+          btn.disabled = state.checked;
+          btn.addEventListener('click', function () {
+            state.selectedOption = opt;
+            if (cur.type === 'reverse' || cur.type === 'dialogue') {
+              speak(opt, false, null);
+            }
+            render();
+          });
+          grid.appendChild(btn);
+        });
+        return grid;
+      }
+
+      function renderBottomBar(current) {
+        const bb = document.getElementById('bottomBar');
+        const hasInput = current.type === 'builder' ? state.builderPicked.length > 0 : state.selectedOption !== null;
+
+        if (!state.checked) {
+          bb.className = 'feedback-drawer';
+          bb.style.background = 'var(--surface)';
+          bb.style.borderTopColor = 'var(--border)';
+          bb.innerHTML =
+            '<div class="max-w-3xl mx-auto px-4 py-4 flex justify-end">' +
+              '<button type="button" id="checkBtn" class="w-full sm:w-auto px-10 py-3.5 duo-btn duo-btn-green text-base" ' + (hasInput ? '' : 'disabled') + '>ПРОВЕРИТЬ</button>' +
+            '</div>';
+          document.getElementById('checkBtn').addEventListener('click', function () {
+            checkAnswer(current);
+          });
+        } else {
+          const correctText = current.type === 'new_word' || current.type === 'listen'
+            ? current.ru
+            : (current.type === 'reverse' ? current.en : current.correct);
+
+          bb.className = 'feedback-drawer ' + (state.isCorrect ? 'feedback-correct' : 'feedback-wrong');
+          bb.style.background = '';
+          bb.style.borderTopColor = '';
+          bb.innerHTML =
+            '<div class="max-w-3xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '<div class="space-y-1">' +
+                '<div class="text-lg font-black">' + (state.isCorrect ? '🎉 Отлично! Верно!' : '❌ Правильный ответ: ' + escapeHtml(correctText)) + '</div>' +
+                '<div class="text-sm font-extrabold" style="color: var(--text);">“' + escapeHtml(current.exEn) + '”</div>' +
+                '<div class="text-xs font-bold text-muted">Перевод: ' + escapeHtml(current.exRu) + '</div>' +
+                '<div class="flex gap-2 pt-1">' +
+                  '<button type="button" id="fbSpeakNorm" class="px-2.5 py-1 rounded-lg text-xs font-black text-white" style="background:#1cb0f6;">🔊 Пример</button>' +
+                  '<button type="button" id="fbSpeakSlow" class="px-2.5 py-1 rounded-lg text-xs font-black surface-2">🐢 0.50×</button>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" id="continueBtn" class="w-full sm:w-auto px-10 py-3.5 duo-btn ' + (state.isCorrect ? 'duo-btn-green' : 'duo-btn-red') + ' text-base shrink-0">ДАЛЕЕ →</button>' +
+            '</div>';
+
+          document.getElementById('fbSpeakNorm').addEventListener('click', function () {
+            speak(current.exEn, false, document.getElementById('fbSpeakNorm'));
+          });
+          document.getElementById('fbSpeakSlow').addEventListener('click', function () {
+            speak(current.exEn, true, document.getElementById('fbSpeakSlow'));
+          });
+          document.getElementById('continueBtn').addEventListener('click', nextQuestion);
+        }
+      }
+
+      function checkAnswer(current) {
+        let ok = false;
+        if (current.type === 'builder') {
+          ok = state.builderPicked.join(' ') === current.correct;
+        } else if (current.type === 'new_word' || current.type === 'listen') {
+          ok = state.selectedOption === current.ru;
+        } else if (current.type === 'reverse') {
+          ok = state.selectedOption === current.en;
+        } else if (current.type === 'dialogue') {
+          ok = state.selectedOption === current.correct;
+        }
+
+        state.checked = true;
+        state.isCorrect = ok;
+
+        if (ok) {
+          state.combo++;
+          speak(current.exEn, false, null);
+        } else {
+          state.combo = 0;
+          state.mistakesCount++;
+          // Добавляем ошибочное задание в конец очереди для обязательного повтора!
+          state.queue.push(Object.assign({}, current, { isRetry: true }));
+        }
+        render();
+      }
+
+      function nextQuestion() {
+        const cur = state.queue.shift();
+        if (state.isCorrect && !cur.isRetry) {
+          state.completedCount++;
+        } else if (state.isCorrect && cur.isRetry) {
+          // После успешного повтора просто продвигаемся дальше
+        }
+        resetQuestionState();
+        render();
+      }
+
+      function renderLessonDone(root) {
+        const p = getProfile(state.activeProfileId);
+        const wrap = document.createElement('div');
+        wrap.className = 'card p-8 text-center fade-in max-w-md mx-auto';
+        wrap.innerHTML =
+          '<div class="text-6xl mb-3">🏆</div>' +
+          '<h2 class="text-3xl font-black mb-2">Урок завершён!</h2>' +
+          '<p class="text-muted font-bold mb-6">Отличная работа, ' + escapeHtml(p.name) + '!</p>' +
+          '<div class="grid grid-cols-3 gap-2 mb-6">' +
+            '<div class="surface-2 rounded-2xl p-3"><div class="text-xl font-black">+25</div><div class="text-xs font-bold text-muted">XP</div></div>' +
+            '<div class="surface-2 rounded-2xl p-3"><div class="text-xl font-black">⭐ +3</div><div class="text-xs font-bold text-muted">Звёзды</div></div>' +
+            '<div class="surface-2 rounded-2xl p-3"><div class="text-xl font-black">🔥 ' + p.streak + '</div><div class="text-xs font-bold text-muted">Серия</div></div>' +
+          '</div>' +
+          '<button type="button" id="finishBackBtn" class="w-full py-3.5 duo-btn duo-btn-green text-base">К урокам</button>';
+        wrap.appendChild(document.createElement('div'));
+        root.appendChild(wrap);
+        document.getElementById('finishBackBtn').addEventListener('click', function () {
+          stopTimer();
+          state.view = 'lesson_select';
+          render();
+        });
+      }
+
+      /* --- РЕЖИМ DANI (4 ГОДА) --- */
+      function renderDani(root) {
+        const p = getProfile('dani');
+        const topic = DANI_TOPICS[state.daniTopic];
+        const wrap = document.createElement('div');
+        wrap.className = 'fade-in';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2 mb-4 flex-wrap';
+        top.innerHTML =
+          '<button type="button" id="backHomeBtn" class="px-4 py-2 duo-btn duo-btn-neutral text-sm">← Профили</button>' +
+          '<div class="font-black text-lg">' + p.avatar + ' ' + escapeHtml(p.name) + ' • ⭐ ' + p.stars + '</div>';
+        wrap.appendChild(top);
+
+        const topicsRow = document.createElement('div');
+        topicsRow.className = 'flex gap-2 overflow-x-auto pb-2 mb-4';
+        Object.keys(DANI_TOPICS).forEach(function (k) {
+          const t = DANI_TOPICS[k];
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'px-4 py-2 whitespace-nowrap text-sm duo-btn ' + (k === state.daniTopic ? 'duo-btn-gold' : 'duo-btn-neutral');
+          b.textContent = t.icon + ' ' + t.title;
+          b.addEventListener('click', function () {
+            state.daniTopic = k;
+            state.daniCardIdx = 0;
+            if (state.daniMode === 'game') prepareDaniGame();
+            render();
+          });
+          topicsRow.appendChild(b);
+        });
+        wrap.appendChild(topicsRow);
+
+        const modeRow = document.createElement('div');
+        modeRow.className = 'grid grid-cols-2 gap-2 mb-5 max-w-sm mx-auto';
+        const bc = document.createElement('button');
+        bc.type = 'button';
+        bc.className = 'py-2.5 text-sm duo-btn ' + (state.daniMode === 'cards' ? 'duo-btn-blue' : 'duo-btn-neutral');
+        bc.textContent = '🃏 Карточки';
+        bc.addEventListener('click', function () { state.daniMode = 'cards'; render(); });
+
+        const bg = document.createElement('button');
+        bg.type = 'button';
+        bg.className = 'py-2.5 text-sm duo-btn ' + (state.daniMode === 'game' ? 'duo-btn-green' : 'duo-btn-neutral');
+        bg.textContent = '🎯 Найди картинку';
+        bg.addEventListener('click', function () { state.daniMode = 'game'; prepareDaniGame(); render(); });
+        modeRow.appendChild(bc);
+        modeRow.appendChild(bg);
+        wrap.appendChild(modeRow);
+
+        if (state.daniMode === 'cards') {
+          const w = topic.words[state.daniCardIdx];
+          const card = document.createElement('div');
+          card.className = 'card p-6 sm:p-8 max-w-md mx-auto text-center';
+          card.innerHTML =
+            '<div class="text-xs font-extrabold text-muted mb-2">Карточка ' + (state.daniCardIdx + 1) + ' из ' + topic.words.length + '</div>' +
+            '<div class="text-8xl my-4 select-none">' + w.emoji + '</div>' +
+            '<div class="text-4xl font-black mb-1">' + w.en + '</div>' +
+            '<div class="text-xl font-bold text-muted mb-6">' + w.ru + '</div>' +
+            '<div class="flex gap-3 mb-5">' +
+              '<button type="button" id="daniNorm" class="flex-1 py-3.5 duo-btn duo-btn-blue text-base">🔊 Обычный</button>' +
+              '<button type="button" id="daniSlow" class="flex-1 py-3.5 duo-btn duo-btn-neutral text-base">🐢 Медленно</button>' +
+            '</div>' +
+            '<div class="flex gap-3">' +
+              '<button type="button" id="daniPrev" class="flex-1 py-3 duo-btn duo-btn-neutral">← Назад</button>' +
+              '<button type="button" id="daniNext" class="flex-1 py-3 duo-btn duo-btn-gold">Далее →</button>' +
+            '</div>';
+          wrap.appendChild(card);
+          root.appendChild(wrap);
+
+          document.getElementById('daniNorm').addEventListener('click', function () { speak(w.en, false, document.getElementById('daniNorm')); });
+          document.getElementById('daniSlow').addEventListener('click', function () { speak(w.en, true, document.getElementById('daniSlow')); });
+          document.getElementById('daniPrev').addEventListener('click', function () {
+            state.daniCardIdx = (state.daniCardIdx - 1 + topic.words.length) % topic.words.length;
+            render();
+          });
+          document.getElementById('daniNext').addEventListener('click', function () {
+            state.daniCardIdx = (state.daniCardIdx + 1) % topic.words.length;
+            if (state.daniCardIdx === 0) {
+              recordCompletion('dani', 1, 10);
+              showToast('Молодец, Dani! +1 ⭐', '🎉', '#58cc02');
+            }
+            render();
+          });
+        } else {
+          if (!state.daniGameTarget) prepareDaniGame();
+          const target = state.daniGameTarget;
+          const box = document.createElement('div');
+          box.className = 'card p-6 max-w-md mx-auto text-center';
+          box.innerHTML =
+            '<div class="text-sm font-black text-muted mb-3">Послушай и нажми на правильную картинку!</div>' +
+            '<div class="flex justify-center gap-2 mb-5">' +
+              '<button type="button" id="dgNorm" class="px-5 py-3 duo-btn duo-btn-blue">🔊 Обычный</button>' +
+              '<button type="button" id="dgSlow" class="px-5 py-3 duo-btn duo-btn-neutral">🐢 Медленно</button>' +
+            '</div>';
+          const optGrid = document.createElement('div');
+          optGrid.className = 'grid grid-cols-2 gap-3';
+          state.daniGameOptions.forEach(function (opt) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'py-6 rounded-3xl surface-2 text-6xl duo-btn duo-btn-neutral';
+            b.textContent = opt.emoji;
+            b.addEventListener('click', function () {
+              if (opt.en === target.en) {
+                recordCompletion('dani', 1, 10);
+                showToast('Ура! Это ' + target.ru + '! +1 ⭐', '🎉', '#58cc02');
+                prepareDaniGame();
+                render();
+              } else {
+                b.classList.add('shake');
+                setTimeout(function () { b.classList.remove('shake'); }, 350);
+                showToast('Попробуй ещё раз!', '💪', '#f59e0b');
+                speak(target.en, true, document.getElementById('dgSlow'));
+              }
+            });
+            optGrid.appendChild(b);
+          });
+          box.appendChild(optGrid);
+          wrap.appendChild(box);
+          root.appendChild(wrap);
+
+          document.getElementById('dgNorm').addEventListener('click', function () { speak(target.en, false, document.getElementById('dgNorm')); });
+          document.getElementById('dgSlow').addEventListener('click', function () { speak(target.en, true, document.getElementById('dgSlow')); });
+        }
+
+        document.getElementById('backHomeBtn').addEventListener('click', function () {
+          state.view = 'home';
+          render();
+        });
+      }
+
+      function prepareDaniGame() {
+        const words = DANI_TOPICS[state.daniTopic].words;
+        const target = words[Math.floor(Math.random() * words.length)];
+        const others = words.filter(function (w) { return w.en !== target.en; }).sort(function () { return 0.5 - Math.random(); }).slice(0, 3);
+        state.daniGameTarget = target;
+        state.daniGameOptions = [target].concat(others).sort(function () { return 0.5 - Math.random(); });
+        setTimeout(function () { speak(target.en, false, null); }, 180);
+      }
+
+      /* --- ЭКРАН «СЕМЬЯ / ПРОГРЕСС» --- */
+      function renderProgress(root) {
+        const today = getTodayKey();
+        const wrap = document.createElement('div');
+        wrap.className = 'fade-in';
+        wrap.innerHTML =
+          '<div class="flex items-center justify-between gap-2 mb-5">' +
+            '<button type="button" id="backFromProgress" class="px-4 py-2 duo-btn duo-btn-neutral text-sm">← Главная</button>' +
+            '<h2 class="text-xl font-black">📊 Прогресс семьи</h2>' +
+          '</div>';
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4';
+        state.profiles.forEach(function (p) {
+          const done = p.lastDone === today;
+          const card = document.createElement('div');
+          card.className = 'card p-5';
+          card.innerHTML =
+            '<div class="flex items-center justify-between mb-3">' +
+              '<div class="flex items-center gap-3">' +
+                '<span class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl text-white" style="background:' + p.accent + ';">' + p.avatar + '</span>' +
+                '<div>' +
+                  '<div class="font-black text-lg">' + escapeHtml(p.name) + '</div>' +
+                  '<div class="text-xs font-bold text-muted">' + escapeHtml(p.ageLabel) + '</div>' +
+                '</div>' +
+              '</div>' +
+              (done
+                ? '<span class="px-2.5 py-1 rounded-xl text-xs font-black text-white" style="background:#58cc02;">✓ Готово</span>'
+                : '<span class="px-2.5 py-1 rounded-xl text-xs font-black surface-2 text-muted">Не сегодня</span>') +
+            '</div>' +
+            '<div class="grid grid-cols-3 gap-2 mb-3 text-center">' +
+              '<div class="surface-2 rounded-2xl p-2.5"><div class="text-lg font-black">' + (p.xp || 0) + '</div><div class="text-[11px] font-bold text-muted">XP</div></div>' +
+              '<div class="surface-2 rounded-2xl p-2.5"><div class="text-lg font-black">⭐ ' + p.stars + '</div><div class="text-[11px] font-bold text-muted">Звёзды</div></div>' +
+              '<div class="surface-2 rounded-2xl p-2.5"><div class="text-lg font-black">🔥 ' + p.streak + '</div><div class="text-[11px] font-bold text-muted">Серия</div></div>' +
+            '</div>';
+
+          const rBtn = document.createElement('button');
+          rBtn.type = 'button';
+          rBtn.className = 'w-full py-2 duo-btn duo-btn-neutral text-xs text-muted';
+          rBtn.textContent = 'Сбросить прогресс';
+          rBtn.addEventListener('click', function () { openResetModal(p.id); });
+          card.appendChild(rBtn);
+          grid.appendChild(card);
+        });
+        wrap.appendChild(grid);
+        root.appendChild(wrap);
+
+        document.getElementById('backFromProgress').addEventListener('click', function () {
+          state.view = 'home';
+          render();
+        });
+      }
+
+      /* ================= МОДАЛЬНЫЕ ОКНА ================= */
+      function openSettingsModal() {
+        document.getElementById('appNameInput').value = state.appName;
+        const m = document.getElementById('settingsModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
+      function closeSettingsModal() {
+        const m = document.getElementById('settingsModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      }
+
+      function openEditProfileModal(profileId) {
+        const p = getProfile(profileId);
+        if (!p) return;
+        state.editingProfileId = profileId;
+        document.getElementById('editProfileNameInput').value = p.name;
+        const picker = document.getElementById('avatarPicker');
+        picker.innerHTML = '';
+        AVATARS.forEach(function (av) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'h-11 rounded-xl text-2xl surface-2';
+          b.textContent = av;
+          if (av === p.avatar) b.style.outline = '3px solid #1cb0f6';
+          b.addEventListener('click', function () {
+            Array.prototype.forEach.call(picker.children, function (c) { c.style.outline = 'none'; });
+            b.style.outline = '3px solid #1cb0f6';
+            picker.dataset.selected = av;
+          });
+          picker.appendChild(b);
+        });
+        picker.dataset.selected = p.avatar;
+        const m = document.getElementById('editProfileModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
+      function closeEditProfileModal() {
+        const m = document.getElementById('editProfileModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      }
+
+      function openResetModal(profileId) {
+        const p = getProfile(profileId);
+        if (!p) return;
+        state.resetTargetId = profileId;
+        document.getElementById('confirmResetText').textContent = 'Сбросить прогресс для ' + p.name + '?';
+        const m = document.getElementById('confirmResetModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
+      function closeResetModal() {
+        const m = document.getElementById('confirmResetModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      }
+
+      /* ================= СТАРТ ================= */
+      document.addEventListener('DOMContentLoaded', function () {
+        initTheme();
+        loadState();
+        document.getElementById('appTitleHeader').textContent = state.appName;
+        document.title = state.appName;
+        render();
+
+        document.getElementById('brandBtn').addEventListener('click', function () {
+          stopTimer(); state.view = 'home'; render();
+        });
+        document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+        document.getElementById('settingsThemeBtn').addEventListener('click', toggleTheme);
+        document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
+        document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+        document.getElementById('cancelSettingsBtn').addEventListener('click', closeSettingsModal);
+        document.getElementById('saveSettingsBtn').addEventListener('click', function () {
+          const val = document.getElementById('appNameInput').value.trim();
+          if (val) {
+            state.appName = val;
+            try { localStorage.setItem(STORAGE_KEY_APP_NAME, val); } catch (e) {}
+            document.getElementById('appTitleHeader').textContent = val;
+            document.title = val;
+          }
+          closeSettingsModal();
+          showToast('Настройки сохранены', '✅', '#58cc02');
+        });
+        document.getElementById('progressBtn').addEventListener('click', function () {
+          stopTimer(); state.view = 'progress'; render();
+        });
+        document.getElementById('closeEditProfileBtn').addEventListener('click', closeEditProfileModal);
+        document.getElementById('cancelEditProfileBtn').addEventListener('click', closeEditProfileModal);
+        document.getElementById('saveEditProfileBtn').addEventListener('click', function () {
+          const p = getProfile(state.editingProfileId);
+          if (p) {
+            const newName = document.getElementById('editProfileNameInput').value.trim();
+            if (newName) p.name = newName;
+            const av = document.getElementById('avatarPicker').dataset.selected;
+            if (av) p.avatar = av;
+            saveProfiles();
+            render();
+          }
+          closeEditProfileModal();
+        });
+        document.getElementById('cancelResetBtn').addEventListener('click', closeResetModal);
+        document.getElementById('doResetBtn').addEventListener('click', function () {
+          const p = getProfile(state.resetTargetId);
+          if (p) {
+            p.stars = 0; p.xp = 0; p.streak = 0; p.lastDone = null;
+            saveProfiles(); render();
+            showToast('Прогресс сброшен', '🔄', '#1cb0f6');
+          }
+          closeResetModal();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
