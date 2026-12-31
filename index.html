@@ -1656,19 +1656,28 @@
       }
 
       /* ================= ЖИВОЙ ГОЛОСОВОЙ РЕПЕТИТОР (MIA / GEMINI LIVE) ================= */
+      const LIVE_MIN_SECONDS = 300;  // 5 минут — ежедневный минимум
+      const LIVE_MAX_SECONDS = 600;  // 10 минут — рекомендуемая сессия
+
       const liveState = {
         status: 'idle', // idle | connecting | listening | speaking | error
-        session: null,
+        pc: null,
+        dc: null,
         mediaStream: null,
         audioEl: null,
+        audioCtx: null,
+        micRaf: null,
         muted: false,
-        secondsLeft: 300,
+        secondsLeft: LIVE_MAX_SECONDS,
+        elapsedSeconds: 0,
+        minReached: false,
         timerId: null,
         wrapUpSent: false,
         transcript: [],
         liveUserText: '',
         liveModelText: '',
         errorMsg: '',
+        connDetail: '',
         showMemory: false,
       };
 
@@ -1708,7 +1717,7 @@
         };
         const base = [
           'You are Mia, a warm, cheerful, patient female English tutor for a family.',
-          'This is a 5-minute daily live voice conversation.',
+          'This is a daily live voice conversation (5 minutes minimum, 10 minutes recommended).',
           personas[p.id] || ('The student is ' + p.name + ' (' + p.ageLabel + ', ' + p.level + ').'),
           'Rules:',
           '1. Keep replies short and conversational (1-3 sentences).',
@@ -1730,10 +1739,10 @@
             '<div>' +
               '<div class="font-black text-sm sm:text-base flex items-center gap-2 flex-wrap">' +
                 '<span>Живой разговор с Mia</span>' +
-                '<span class="text-[11px] px-2 py-0.5 rounded-full text-white" style="background:#ec4899;">5 мин/день</span>' +
+                '<span class="text-[11px] px-2 py-0.5 rounded-full text-white" style="background:#ec4899;">5–10 мин/день</span>' +
                 (doneToday ? '<span class="text-[11px] px-2 py-0.5 rounded-full text-white" style="background:#58cc02;">✓ Сегодня пройдено</span>' : '') +
               '</div>' +
-              '<div class="text-xs font-bold text-muted">Голосовой репетитор • Постоянная память и мягкий разбор ошибок</div>' +
+              '<div class="text-xs font-bold text-muted">Минимум 5 мин • Рекомендуемо 10 мин • Постоянная память</div>' +
             '</div>' +
           '</div>' +
           '<span class="px-3.5 py-2 duo-btn duo-btn-blue text-xs shrink-0">Поговорить</span>';
@@ -1741,7 +1750,10 @@
           stopTimer();
           liveState.status = 'idle';
           liveState.errorMsg = '';
-          liveState.secondsLeft = 300;
+          liveState.connDetail = '';
+          liveState.secondsLeft = LIVE_MAX_SECONDS;
+          liveState.elapsedSeconds = 0;
+          liveState.minReached = false;
           liveState.wrapUpSent = false;
           liveState.transcript = [];
           liveState.liveUserText = '';
@@ -1787,6 +1799,55 @@
         return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
       }
 
+      function updateLiveVisuals(p) {
+        const avWrap = document.getElementById('liveAvatarWrap');
+        if (avWrap) {
+          avWrap.className = 'mia-avatar-wrap mb-3 ' + (liveState.status === 'speaking' ? 'mia-speaking' : (liveState.status === 'listening' ? 'mia-listening' : ''));
+        }
+        const statusLabels = {
+          idle: 'Готова к разговору (минимум 5 мин • цель 10 мин)',
+          connecting: 'Подключаю живой голос Mia...',
+          listening: 'Mia слушает тебя — говори по-английски!',
+          speaking: 'Mia говорит...',
+          error: 'Не удалось подключиться',
+        };
+        const stEl = document.getElementById('liveStatusText');
+        if (stEl) stEl.textContent = statusLabels[liveState.status] || '';
+        const cdEl = document.getElementById('liveConnDetail');
+        if (cdEl) cdEl.textContent = liveState.connDetail || '';
+
+        const chatCard = document.getElementById('liveChatLog');
+        if (chatCard) {
+          chatCard.innerHTML = '';
+          if (liveState.transcript.length === 0 && !liveState.liveUserText && !liveState.liveModelText) {
+            chatCard.classList.add('hidden');
+          } else {
+            chatCard.classList.remove('hidden');
+            liveState.transcript.forEach(function (item) {
+              const row = document.createElement('div');
+              row.className = 'text-xs font-bold p-2.5 rounded-xl ' + (item.role === 'user' ? 'surface-2 text-right' : '');
+              if (item.role === 'model') row.style.background = 'rgba(236,72,153,0.12)';
+              row.innerHTML = '<span class="opacity-60 mr-1">' + (item.role === 'user' ? escapeHtml(p.name) + ':' : 'Mia:') + '</span>' + escapeHtml(item.text);
+              chatCard.appendChild(row);
+            });
+            if (liveState.liveUserText) {
+              const r = document.createElement('div');
+              r.className = 'text-xs font-bold p-2.5 rounded-xl surface-2 text-right opacity-75';
+              r.textContent = p.name + ': ' + liveState.liveUserText;
+              chatCard.appendChild(r);
+            }
+            if (liveState.liveModelText) {
+              const r = document.createElement('div');
+              r.className = 'text-xs font-bold p-2.5 rounded-xl opacity-85';
+              r.style.background = 'rgba(236,72,153,0.12)';
+              r.textContent = 'Mia: ' + liveState.liveModelText;
+              chatCard.appendChild(r);
+            }
+            chatCard.scrollTop = chatCard.scrollHeight;
+          }
+        }
+      }
+
       function renderLiveTutor(root) {
         const p = getProfile(state.activeProfileId);
         const mem = getProfileMemory(p.id);
@@ -1801,26 +1862,29 @@
         top.innerHTML =
           '<button type="button" id="backFromLiveBtn" class="px-4 py-2 duo-btn duo-btn-neutral text-sm">← Назад</button>' +
           '<div class="font-black text-base">' + p.avatar + ' ' + escapeHtml(p.name) + ' • 🎙️ Mia</div>' +
-          '<div id="liveTimerBadge" class="px-3 py-1.5 rounded-2xl surface-2 font-black text-sm">⏱ ' + formatMMSS(liveState.secondsLeft) + '</div>';
+          '<div class="flex items-center gap-1.5">' +
+            '<span id="liveMinBadge" class="px-2.5 py-1 rounded-xl text-xs font-black ' + (liveState.minReached ? 'text-white' : 'surface-2 text-muted') + '" style="' + (liveState.minReached ? 'background:#58cc02;' : '') + '">' + (liveState.minReached ? '✓ 5 мин' : 'Цель 5–10 м') + '</span>' +
+            '<div id="liveTimerBadge" class="px-3 py-1.5 rounded-2xl surface-2 font-black text-sm">⏱ ' + formatMMSS(liveState.secondsLeft) + '</div>' +
+          '</div>';
         wrap.appendChild(top);
 
         const stage = document.createElement('div');
         stage.className = 'card p-6 text-center mb-4';
         const stateClass = liveState.status === 'speaking' ? 'mia-speaking' : (liveState.status === 'listening' ? 'mia-listening' : '');
-        const statusLabels = {
-          idle: 'Готова к 5-минутной практике',
-          connecting: 'Подключаю живой голос Mia...',
-          listening: 'Mia слушает тебя — говори по-английски!',
-          speaking: 'Mia говорит...',
-          error: 'Не удалось подключиться',
-        };
         stage.innerHTML =
-          '<div class="mia-avatar-wrap ' + stateClass + ' mb-3">' +
+          '<div id="liveAvatarWrap" class="mia-avatar-wrap ' + stateClass + ' mb-3">' +
             '<div class="mia-ring"></div>' +
             renderMiaAvatarSvg() +
           '</div>' +
           '<div class="font-black text-xl mb-1">Mia • English Tutor</div>' +
-          '<div id="liveStatusText" class="text-sm font-bold text-muted mb-4">' + escapeHtml(statusLabels[liveState.status] || '') + '</div>';
+          '<div id="liveStatusText" class="text-sm font-bold text-muted mb-1"></div>' +
+          '<div id="liveConnDetail" class="text-[11px] font-bold text-muted opacity-75 mb-3"></div>' +
+          '<div id="micLevelWrap" class="' + (liveState.pc ? '' : 'hidden ') + 'max-w-xs mx-auto mb-4">' +
+            '<div class="h-2 rounded-full surface-2 overflow-hidden">' +
+              '<div id="micLevelBar" class="h-full rounded-full transition-all duration-75" style="width:0%; background:#58cc02;"></div>' +
+            '</div>' +
+            '<div class="text-[10px] font-bold text-muted mt-1">Уровень микрофона</div>' +
+          '</div>';
 
         if (!isConfigured) {
           const warn = document.createElement('div');
@@ -1847,7 +1911,7 @@
           const startBtn = document.createElement('button');
           startBtn.type = 'button';
           startBtn.className = 'px-6 py-3 duo-btn duo-btn-green text-base';
-          startBtn.textContent = '🎙️ Начать разговор (5 мин)';
+          startBtn.textContent = '🎙️ Начать разговор (5–10 мин)';
           startBtn.disabled = !isConfigured;
           startBtn.addEventListener('click', function () { startLiveSession(p); });
           controls.appendChild(startBtn);
@@ -1893,58 +1957,38 @@
           wrap.appendChild(memCard);
         }
 
-        if (liveState.transcript.length > 0 || liveState.liveUserText || liveState.liveModelText) {
-          const chatCard = document.createElement('div');
-          chatCard.className = 'card p-4 mb-4 space-y-2 max-h-64 overflow-y-auto';
-          liveState.transcript.forEach(function (item) {
-            const row = document.createElement('div');
-            row.className = 'text-xs font-bold p-2.5 rounded-xl ' + (item.role === 'user' ? 'surface-2 text-right' : '');
-            if (item.role === 'model') { row.style.background = 'rgba(236,72,153,0.12)'; }
-            row.innerHTML = '<span class="opacity-60 mr-1">' + (item.role === 'user' ? escapeHtml(p.name) + ':' : 'Mia:') + '</span>' + escapeHtml(item.text);
-            chatCard.appendChild(row);
-          });
-          if (liveState.liveUserText) {
-            const r = document.createElement('div');
-            r.className = 'text-xs font-bold p-2.5 rounded-xl surface-2 text-right opacity-75';
-            r.textContent = p.name + ': ' + liveState.liveUserText;
-            chatCard.appendChild(r);
-          }
-          if (liveState.liveModelText) {
-            const r = document.createElement('div');
-            r.className = 'text-xs font-bold p-2.5 rounded-xl opacity-85';
-            r.style.background = 'rgba(236,72,153,0.12)';
-            r.textContent = 'Mia: ' + liveState.liveModelText;
-            chatCard.appendChild(r);
-          }
-          wrap.appendChild(chatCard);
-        }
+        const chatCard = document.createElement('div');
+        chatCard.id = 'liveChatLog';
+        chatCard.className = 'card p-4 mb-4 space-y-2 max-h-64 overflow-y-auto hidden';
+        wrap.appendChild(chatCard);
 
-        if (liveState.session) {
+        if (liveState.pc) {
           const textForm = document.createElement('form');
           textForm.className = 'flex gap-2';
           textForm.innerHTML =
             '<input id="liveTextInput" type="text" class="flex-1 px-4 py-3 rounded-2xl card font-bold text-sm focus:outline-none" placeholder="Написать слово или фразу текстом..." />' +
             '<button type="submit" class="px-5 py-3 duo-btn duo-btn-blue text-sm">Отправить</button>';
-          textForm.addEventListener('submit', async function (e) {
+          textForm.addEventListener('submit', function (e) {
             e.preventDefault();
             const inp = document.getElementById('liveTextInput');
             const txt = (inp.value || '').trim();
-            if (!txt || !liveState.session) return;
+            if (!txt || !liveState.dc || liveState.dc.readyState !== 'open') return;
             inp.value = '';
             liveState.transcript.push({ role: 'user', text: txt });
-            render();
+            updateLiveVisuals(p);
             try {
-              await liveState.session.send({
+              liveState.dc.send(JSON.stringify({
                 event_type: 'input',
                 content: [{ type: 'text', text: txt }],
                 mode: 'immediate',
-              });
+              }));
             } catch (err) {}
           });
           wrap.appendChild(textForm);
         }
 
         root.appendChild(wrap);
+        updateLiveVisuals(p);
 
         document.getElementById('backFromLiveBtn').addEventListener('click', function () {
           cleanupLiveSession();
@@ -1965,9 +2009,7 @@
 
       function toggleLiveMute() {
         liveState.muted = !liveState.muted;
-        if (liveState.session && liveState.session.transport && typeof liveState.session.transport.setAudioEnabled === 'function') {
-          liveState.session.transport.setAudioEnabled(!liveState.muted);
-        } else if (liveState.mediaStream) {
+        if (liveState.mediaStream) {
           liveState.mediaStream.getAudioTracks().forEach(function (t) { t.enabled = !liveState.muted; });
         }
         render();
@@ -1975,20 +2017,91 @@
 
       function cleanupLiveSession() {
         if (liveState.timerId) { clearInterval(liveState.timerId); liveState.timerId = null; }
-        if (liveState.session) {
-          try { liveState.session.complete(); } catch (e) {}
-          liveState.session = null;
+        if (liveState.micRaf) { cancelAnimationFrame(liveState.micRaf); liveState.micRaf = null; }
+        if (liveState.audioCtx) {
+          try { liveState.audioCtx.close(); } catch (e) {}
+          liveState.audioCtx = null;
+        }
+        if (liveState.dc) {
+          try {
+            if (liveState.dc.readyState === 'open') {
+              liveState.dc.send(JSON.stringify({ event_type: 'interaction.complete' }));
+            }
+            liveState.dc.close();
+          } catch (e) {}
+          liveState.dc = null;
+        }
+        if (liveState.pc) {
+          try { liveState.pc.close(); } catch (e) {}
+          liveState.pc = null;
         }
         if (liveState.mediaStream) {
           liveState.mediaStream.getTracks().forEach(function (t) { t.stop(); });
           liveState.mediaStream = null;
         }
         if (liveState.audioEl) {
-          liveState.audioEl.srcObject = null;
+          try { liveState.audioEl.srcObject = null; liveState.audioEl.remove(); } catch (e) {}
           liveState.audioEl = null;
         }
         liveState.status = 'idle';
         liveState.muted = false;
+        liveState.connDetail = '';
+      }
+
+      function startMicMeter(stream) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          const src = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          liveState.audioCtx = ctx;
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          function tick() {
+            if (!liveState.pc) return;
+            analyser.getByteFrequencyData(data);
+            let sum = 0;
+            for (let i = 0; i < data.length; i++) sum += data[i];
+            const avg = sum / data.length;
+            const pct = liveState.muted ? 0 : Math.min(100, Math.round(avg * 2.2));
+            const bar = document.getElementById('micLevelBar');
+            if (bar) bar.style.width = pct + '%';
+            liveState.micRaf = requestAnimationFrame(tick);
+          }
+          tick();
+        } catch (e) {}
+      }
+
+      function handleLiveEvent(ev, p) {
+        const t = ev.event_type;
+        if (t === 'output.audio.start') {
+          liveState.status = 'speaking';
+          if (liveState.audioEl && liveState.audioEl.paused) {
+            liveState.audioEl.play().catch(function () {});
+          }
+          updateLiveVisuals(p);
+        } else if (t === 'interaction.status_update' && ev.status === 'idle') {
+          liveState.status = 'listening';
+          updateLiveVisuals(p);
+        } else if (t === 'output.transcript.delta') {
+          if (ev.source === 'user') liveState.liveUserText += (ev.text || '');
+          else if (ev.source === 'model') liveState.liveModelText += (ev.text || '');
+          updateLiveVisuals(p);
+        } else if (t === 'output.transcript.stop') {
+          if (ev.source === 'user' && liveState.liveUserText.trim()) {
+            liveState.transcript.push({ role: 'user', text: liveState.liveUserText.trim() });
+            liveState.liveUserText = '';
+          } else if (ev.source === 'model' && liveState.liveModelText.trim()) {
+            liveState.transcript.push({ role: 'model', text: liveState.liveModelText.trim() });
+            liveState.liveModelText = '';
+          }
+          updateLiveVisuals(p);
+        } else if (t === 'error') {
+          liveState.errorMsg = ev.error?.message || JSON.stringify(ev.error || 'Ошибка Gemini Live');
+          render();
+        }
       }
 
       async function startLiveSession(p) {
@@ -1997,7 +2110,10 @@
 
         liveState.status = 'connecting';
         liveState.errorMsg = '';
-        liveState.secondsLeft = 300;
+        liveState.connDetail = 'Запрашиваю доступ к микрофону...';
+        liveState.secondsLeft = LIVE_MAX_SECONDS;
+        liveState.elapsedSeconds = 0;
+        liveState.minReached = false;
         liveState.wrapUpSent = false;
         render();
 
@@ -2018,13 +2134,20 @@
           });
           liveState.mediaStream = mediaStream;
 
+          // Создаём и прикрепляем <audio> в DOM (критично для Safari/Chrome WebRTC playback)
+          const oldAudio = document.getElementById('miaAudioEl');
+          if (oldAudio) oldAudio.remove();
           const audioEl = document.createElement('audio');
+          audioEl.id = 'miaAudioEl';
           audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          audioEl.muted = false;
+          audioEl.style.display = 'none';
+          document.body.appendChild(audioEl);
           liveState.audioEl = audioEl;
 
-          const sdk = await import('https://esm.sh/@google/genai@latest');
-          const GoogleGenAI = sdk.GoogleGenAI;
-          const InteractionWebRTCTransport = sdk.InteractionWebRTCTransport;
+          liveState.connDetail = 'Создаю сессию Gemini Live...';
+          updateLiveVisuals(p);
 
           let interactionId = '';
           let connectKey = cfg.geminiKey;
@@ -2049,90 +2172,144 @@
             interactionId = data.interactionId;
             connectKey = data.authToken;
           } else {
-            const serverAi = new GoogleGenAI({ apiKey: cfg.geminiKey, apiVersion: 'v1beta' });
-            const interaction = await serverAi.interactions.create({
-              model: 'gemini-live-1',
-              store: false,
-              system_instruction: buildLocalTutorInstruction(p, mem.summary || ''),
-              generation_config: {
-                thinking_level: 'low',
-                speech_config: [{ voice: 'Fola', language: 'en-US' }],
+            const createRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': cfg.geminiKey,
               },
-              api_version: 'v1beta',
+              body: JSON.stringify({
+                model: 'gemini-live-1',
+                store: false,
+                system_instruction: buildLocalTutorInstruction(p, mem.summary || ''),
+                generation_config: {
+                  thinking_level: 'low',
+                  speech_config: [{ voice: 'Fola', language: 'en-US' }],
+                },
+              }),
             });
+            if (!createRes.ok) {
+              const errTxt = await createRes.text();
+              throw new Error('Gemini API (' + createRes.status + '): ' + errTxt.slice(0, 220));
+            }
+            const interaction = await createRes.json();
             interactionId = interaction.id;
           }
 
-          const clientAi = new GoogleGenAI({ apiKey: connectKey, apiVersion: 'v1beta' });
-          const transport = new InteractionWebRTCTransport({ mediaStream: mediaStream, audioElement: audioEl });
-          const session = await clientAi.interactions.connect(
-            interactionId,
-            { transport: transport, api_version: 'v1beta' },
-            { timeout_ms: 30000 }
-          );
+          liveState.connDetail = 'Устанавливаю WebRTC аудио-канал...';
+          updateLiveVisuals(p);
 
-          liveState.session = session;
+          const pc = new RTCPeerConnection({
+            iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+          });
+          liveState.pc = pc;
+
+          mediaStream.getTracks().forEach(function (track) {
+            pc.addTrack(track, mediaStream);
+          });
+
+          pc.ontrack = function (event) {
+            if (event.streams && event.streams[0]) {
+              audioEl.srcObject = event.streams[0];
+            } else {
+              const s = new MediaStream();
+              s.addTrack(event.track);
+              audioEl.srcObject = s;
+            }
+            audioEl.play().catch(function () {});
+          };
+
+          pc.onconnectionstatechange = function () {
+            liveState.connDetail = 'WebRTC: ' + pc.connectionState;
+            updateLiveVisuals(p);
+            if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+              liveState.errorMsg = 'WebRTC соединение разорвано (' + pc.connectionState + ')';
+              render();
+            }
+          };
+
+          const dc = pc.createDataChannel('events');
+          liveState.dc = dc;
+          dc.onopen = function () {
+            liveState.connDetail = 'Канал связи открыт — Mia здоровается...';
+            updateLiveVisuals(p);
+            try {
+              dc.send(JSON.stringify({
+                event_type: 'input',
+                content: [{ type: 'text', text: 'Hi Mia! I am ready for my English practice today. Please greet me warmly in 1-2 short sentences and ask me an easy opening question!' }],
+                mode: 'immediate',
+              }));
+            } catch (e) {}
+          };
+          dc.onmessage = function (msgEvent) {
+            try {
+              const ev = JSON.parse(msgEvent.data);
+              handleLiveEvent(ev, p);
+            } catch (e) {}
+          };
+
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+
+          await new Promise(function (resolve) {
+            if (pc.iceGatheringState === 'complete') return resolve();
+            const t = setTimeout(resolve, 1500);
+            pc.addEventListener('icegatheringstatechange', function () {
+              if (pc.iceGatheringState === 'complete') { clearTimeout(t); resolve(); }
+            });
+          });
+
+          const webrtcRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions/' + encodeURIComponent(interactionId) + ':webrtc', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': connectKey,
+            },
+            body: JSON.stringify({ offer_sdp: pc.localDescription.sdp }),
+          });
+          if (!webrtcRes.ok) {
+            const errTxt = await webrtcRes.text();
+            throw new Error('WebRTC ошибка (' + webrtcRes.status + '): ' + errTxt.slice(0, 220));
+          }
+          const answerData = await webrtcRes.json();
+          await pc.setRemoteDescription({ type: 'answer', sdp: answerData.answer_sdp });
+
           liveState.status = 'listening';
+          liveState.connDetail = 'WebRTC подключён • Микрофон активен';
           render();
+          startMicMeter(mediaStream);
 
           liveState.timerId = setInterval(function () {
+            liveState.elapsedSeconds += 1;
             liveState.secondsLeft -= 1;
             const badge = document.getElementById('liveTimerBadge');
             if (badge) badge.textContent = '⏱ ' + formatMMSS(liveState.secondsLeft);
 
-            if (liveState.secondsLeft === 35 && !liveState.wrapUpSent && liveState.session) {
+            if (liveState.elapsedSeconds >= LIVE_MIN_SECONDS && !liveState.minReached) {
+              liveState.minReached = true;
+              const mb = document.getElementById('liveMinBadge');
+              if (mb) {
+                mb.textContent = '✓ 5 мин';
+                mb.className = 'px-2.5 py-1 rounded-xl text-xs font-black text-white';
+                mb.style.background = '#58cc02';
+              }
+              showToast('Минимум 5 минут выполнен! Можно общаться до 10 мин', '🌟', '#58cc02');
+            }
+
+            if (liveState.secondsLeft === 35 && !liveState.wrapUpSent && liveState.dc && liveState.dc.readyState === 'open') {
               liveState.wrapUpSent = true;
               try {
-                liveState.session.send({
+                liveState.dc.send(JSON.stringify({
                   event_type: 'input',
-                  content: [{ type: 'text', text: '[System note: 30 seconds left in today\'s 5-minute session. Please warmly wrap up, summarize 1-2 corrections or new words, praise the student, and say goodbye until tomorrow!]' }],
+                  content: [{ type: 'text', text: '[System note: 30 seconds left in today\'s 10-minute session. Please warmly wrap up, summarize 1-2 corrections or new words, praise the student, and say goodbye until tomorrow!]' }],
                   mode: 'queue',
-                });
+                }));
               } catch (e) {}
             }
             if (liveState.secondsLeft <= 0) {
               finishLiveSession(p);
             }
           }, 1000);
-
-          (async function readEvents() {
-            try {
-              for await (const ev of session.receive()) {
-                if (!liveState.session) break;
-                const t = ev.event_type;
-                if (t === 'output.audio.start') {
-                  liveState.status = 'speaking';
-                  render();
-                } else if (t === 'interaction.status_update' && ev.status === 'idle') {
-                  liveState.status = 'listening';
-                  render();
-                } else if (t === 'output.transcript.delta') {
-                  if (ev.source === 'user') liveState.liveUserText += (ev.text || '');
-                  else if (ev.source === 'model') liveState.liveModelText += (ev.text || '');
-                  render();
-                } else if (t === 'output.transcript.stop') {
-                  if (ev.source === 'user' && liveState.liveUserText.trim()) {
-                    liveState.transcript.push({ role: 'user', text: liveState.liveUserText.trim() });
-                    liveState.liveUserText = '';
-                  } else if (ev.source === 'model' && liveState.liveModelText.trim()) {
-                    liveState.transcript.push({ role: 'model', text: liveState.liveModelText.trim() });
-                    liveState.liveModelText = '';
-                  }
-                  render();
-                } else if (t === 'error') {
-                  liveState.errorMsg = ev.error?.message || 'Ошибка сессии Gemini Live';
-                  render();
-                }
-              }
-            } catch (err) {
-              if (liveState.session) {
-                liveState.errorMsg = err?.message || 'Соединение прервано';
-                cleanupLiveSession();
-                liveState.status = 'error';
-                render();
-              }
-            }
-          })();
         } catch (err) {
           cleanupLiveSession();
           liveState.status = 'error';
@@ -2145,6 +2322,7 @@
         const transcriptText = liveState.transcript.map(function (x) {
           return (x.role === 'user' ? p.name : 'Mia') + ': ' + x.text;
         }).join('\n');
+        const reachedMin = liveState.elapsedSeconds >= LIVE_MIN_SECONDS;
         cleanupLiveSession();
 
         const today = getTodayKey();
@@ -2201,11 +2379,11 @@
             } catch (e) {}
           }
 
-          p.stars += 1;
-          p.xp = (p.xp || 0) + 25;
+          p.stars += reachedMin ? 2 : 1;
+          p.xp = (p.xp || 0) + (reachedMin ? 40 : 15);
           if (p.lastDone !== today) { p.streak += 1; p.lastDone = today; }
           saveProfiles();
-          showToast('Разговор сохранён! +1 ⭐ и +25 XP', '🎙️', '#58cc02');
+          showToast(reachedMin ? 'Отлично! +2 ⭐ и +40 XP' : 'Разговор сохранён! +1 ⭐ и +15 XP', '🎙️', '#58cc02');
         }
         render();
       }
