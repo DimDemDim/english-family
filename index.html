@@ -1666,6 +1666,7 @@
         mediaStream: null,
         audioEl: null,
         audioCtx: null,
+        audioBlocked: false,
         micRaf: null,
         muted: false,
         secondsLeft: LIVE_MAX_SECONDS,
@@ -1907,6 +1908,22 @@
 
         const controls = document.createElement('div');
         controls.className = 'flex items-center justify-center gap-3 flex-wrap';
+        if (liveState.audioBlocked) {
+          const unlockBtn = document.createElement('button');
+          unlockBtn.type = 'button';
+          unlockBtn.className = 'px-5 py-3 duo-btn duo-btn-gold text-sm';
+          unlockBtn.textContent = '🔊 Включить звук Mia';
+          unlockBtn.addEventListener('click', function () {
+            if (liveState.audioEl) {
+              liveState.audioEl.muted = false;
+              liveState.audioEl.play().then(function () {
+                liveState.audioBlocked = false;
+                render();
+              }).catch(function () {});
+            }
+          });
+          controls.appendChild(unlockBtn);
+        }
         if (liveState.status === 'idle' || liveState.status === 'error') {
           const startBtn = document.createElement('button');
           startBtn.type = 'button';
@@ -2045,14 +2062,49 @@
         }
         liveState.status = 'idle';
         liveState.muted = false;
+        liveState.audioBlocked = false;
         liveState.connDetail = '';
+      }
+
+      function formatMicError(err) {
+        const name = err?.name || '';
+        const msg = err?.message || '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || /not allowed|denied permission/i.test(msg)) {
+          return 'Нет доступа к микрофону. На iPhone / Safari: 1) Если ссылка открыта внутри WhatsApp или Telegram — нажмите «Открыть в Safari». 2) В Safari нажмите «aA» (или значок меню в адресной строке) → «Настройки веб-сайта» → «Микрофон» → «Разрешить» и обновите страницу.';
+        }
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          return 'Микрофон не найден. Проверьте, подключён ли микрофон или гарнитура.';
+        }
+        if (name === 'NotReadableError' || name === 'TrackStartError') {
+          return 'Микрофон занят другим приложением (например, звонком). Закройте его и попробуйте снова.';
+        }
+        return msg || 'Не удалось получить доступ к микрофону.';
+      }
+
+      async function requestMicStream() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Браузер не поддерживает микрофон в этом окне. Если вы открыли ссылку внутри WhatsApp или Telegram — нажмите «Открыть в Safari» (или Chrome).');
+        }
+        try {
+          return await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          });
+        } catch (err) {
+          if (err && (err.name === 'OverconstrainedError' || err.name === 'TypeError')) {
+            return await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+          throw err;
+        }
       }
 
       function startMicMeter(stream) {
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
-          const ctx = new AC();
+          const ctx = liveState.audioCtx || new AC();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(function () {});
+          }
           const src = ctx.createMediaStreamSource(stream);
           const analyser = ctx.createAnalyser();
           analyser.fftSize = 256;
@@ -2108,6 +2160,36 @@
         const cfg = getTutorConfig();
         if (!cfg.workerUrl && !cfg.geminiKey) return;
 
+        // 1. Синхронно внутри клика (до любых await/render) разблокируем аудио и запрашиваем микрофон (критично для iOS Safari)
+        const oldAudio = document.getElementById('miaAudioEl');
+        if (oldAudio) oldAudio.remove();
+        const audioEl = document.createElement('audio');
+        audioEl.id = 'miaAudioEl';
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        audioEl.setAttribute('autoplay', '');
+        audioEl.setAttribute('playsinline', '');
+        audioEl.muted = false;
+        audioEl.volume = 1.0;
+        audioEl.style.display = 'none';
+        document.body.appendChild(audioEl);
+        liveState.audioEl = audioEl;
+        liveState.audioBlocked = false;
+
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            if (!liveState.audioCtx || liveState.audioCtx.state === 'closed') {
+              liveState.audioCtx = new AC();
+            }
+            if (liveState.audioCtx.state === 'suspended') {
+              liveState.audioCtx.resume().catch(function () {});
+            }
+          }
+        } catch (e) {}
+
+        const micPromise = requestMicStream();
+
         liveState.status = 'connecting';
         liveState.errorMsg = '';
         liveState.connDetail = 'Запрашиваю доступ к микрофону...';
@@ -2118,6 +2200,14 @@
         render();
 
         try {
+          let mediaStream;
+          try {
+            mediaStream = await micPromise;
+          } catch (micErr) {
+            throw new Error(formatMicError(micErr));
+          }
+          liveState.mediaStream = mediaStream;
+
           let mem = getProfileMemory(p.id);
           if (cfg.workerUrl) {
             try {
@@ -2128,23 +2218,6 @@
               }
             } catch (e) {}
           }
-
-          const mediaStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-          });
-          liveState.mediaStream = mediaStream;
-
-          // Создаём и прикрепляем <audio> в DOM (критично для Safari/Chrome WebRTC playback)
-          const oldAudio = document.getElementById('miaAudioEl');
-          if (oldAudio) oldAudio.remove();
-          const audioEl = document.createElement('audio');
-          audioEl.id = 'miaAudioEl';
-          audioEl.autoplay = true;
-          audioEl.playsInline = true;
-          audioEl.muted = false;
-          audioEl.style.display = 'none';
-          document.body.appendChild(audioEl);
-          liveState.audioEl = audioEl;
 
           liveState.connDetail = 'Создаю сессию Gemini Live...';
           updateLiveVisuals(p);
@@ -2216,7 +2289,16 @@
               s.addTrack(event.track);
               audioEl.srcObject = s;
             }
-            audioEl.play().catch(function () {});
+            audioEl.muted = false;
+            audioEl.play().then(function () {
+              if (liveState.audioBlocked) {
+                liveState.audioBlocked = false;
+                render();
+              }
+            }).catch(function () {
+              liveState.audioBlocked = true;
+              render();
+            });
           };
 
           pc.onconnectionstatechange = function () {
