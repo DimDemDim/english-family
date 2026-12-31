@@ -206,6 +206,59 @@
       background: rgba(2, 6, 23, 0.65);
       backdrop-filter: blur(4px);
     }
+
+    /* Анимация живого аватара Mia ("милый глазок") */
+    @keyframes miaBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+    @keyframes miaFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes miaPulse {
+      0% { transform: scale(1); opacity: 0.55; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    @keyframes miaSpeakMouth {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1.15); }
+    }
+    .mia-avatar-wrap {
+      position: relative;
+      width: 128px;
+      height: 128px;
+      margin: 0 auto;
+      animation: miaFloat 3.6s ease-in-out infinite;
+    }
+    .mia-ring {
+      position: absolute;
+      inset: -10px;
+      border-radius: 9999px;
+      border: 3px solid #ec4899;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .mia-speaking .mia-ring {
+      border-color: #ec4899;
+      animation: miaPulse 1.3s ease-out infinite;
+    }
+    .mia-listening .mia-ring {
+      border-color: #58cc02;
+      animation: miaPulse 1.9s ease-out infinite;
+    }
+    .mia-eye {
+      transform-origin: center;
+      animation: miaBlink 4.2s ease-in-out infinite;
+    }
+    .mia-mouth {
+      transform-origin: center;
+      transition: transform 0.15s ease;
+    }
+    .mia-speaking .mia-mouth {
+      animation: miaSpeakMouth 0.32s ease-in-out infinite;
+    }
   </style>
 </head>
 <body>
@@ -254,12 +307,19 @@
       </div>
       <label for="appNameInput" class="block text-sm font-bold text-muted mb-1.5">Название приложения</label>
       <input id="appNameInput" type="text" maxlength="32" class="w-full px-4 py-3 rounded-2xl surface-2 font-bold mb-4 focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="English Family" />
-      <div class="flex items-center justify-between p-3.5 rounded-2xl surface-2 mb-5">
+      <div class="flex items-center justify-between p-3.5 rounded-2xl surface-2 mb-4">
         <div>
           <div class="text-sm font-extrabold">Тёмная тема</div>
           <div class="text-xs font-semibold text-muted">Сохраняется на устройстве</div>
         </div>
         <button type="button" id="settingsThemeBtn" class="px-4 py-2 rounded-xl font-black text-xs text-white" style="background: #334155;">🌙 Вкл</button>
+      </div>
+      <div class="p-3.5 rounded-2xl surface-2 mb-4">
+        <div class="text-sm font-extrabold mb-2">🎙️ Живой репетитор (Gemini Live)</div>
+        <label for="workerUrlInput" class="block text-xs font-bold text-muted mb-1">API-сервер (Cloudflare Worker URL)</label>
+        <input id="workerUrlInput" type="url" class="w-full px-3 py-2 rounded-xl text-xs font-bold mb-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400" style="background: var(--surface); border: 1px solid var(--border);" placeholder="https://english-family-api.your-name.workers.dev" />
+        <label for="geminiKeyInput" class="block text-xs font-bold text-muted mb-1">Или Gemini API Key (локально на устройстве)</label>
+        <input id="geminiKeyInput" type="password" class="w-full px-3 py-2 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-sky-400" style="background: var(--surface); border: 1px solid var(--border);" placeholder="AIza..." />
       </div>
       <div class="flex gap-2">
         <button type="button" id="cancelSettingsBtn" class="flex-1 py-3 duo-btn duo-btn-neutral">Отмена</button>
@@ -307,6 +367,9 @@
       const STORAGE_KEY_PROFILES = 'ef_duo_v4_profiles';
       const STORAGE_KEY_APP_NAME = 'ef_duo_v4_app_name';
       const STORAGE_KEY_THEME = 'ef_duo_v4_theme';
+      const STORAGE_KEY_WORKER_URL = 'ef_duo_v4_worker_url';
+      const STORAGE_KEY_GEMINI_KEY = 'ef_duo_v4_gemini_key';
+      const STORAGE_KEY_TUTOR_MEM = 'ef_duo_v4_tutor_memory';
 
       const AVATARS = ['🦁', '🐱', '🦄', '🦊', '🐼', '🚀', '🌟', '🎧', '⚽', '👑'];
 
@@ -998,6 +1061,7 @@
         else if (state.view === 'lesson_run') renderLessonRun(root);
         else if (state.view === 'lesson_done') renderLessonDone(root);
         else if (state.view === 'progress') renderProgress(root);
+        else if (state.view === 'live_tutor') renderLiveTutor(root);
       }
 
       /* --- ЭКРАН ПРОФИЛЕЙ --- */
@@ -1093,6 +1157,8 @@
             '<div class="text-xs font-bold text-muted">Сначала выбери перевод сам → нажми «Проверить» → получи разбор и пример с переводом.</div>' +
           '</div>';
         wrap.appendChild(banner);
+
+        wrap.appendChild(createLiveTutorBanner(p));
 
         const grid = document.createElement('div');
         grid.className = 'space-y-3';
@@ -1462,6 +1528,8 @@
           '<div class="font-black text-lg">' + p.avatar + ' ' + escapeHtml(p.name) + ' • ⭐ ' + p.stars + '</div>';
         wrap.appendChild(top);
 
+        wrap.appendChild(createLiveTutorBanner(p));
+
         const topicsRow = document.createElement('div');
         topicsRow.className = 'flex gap-2 overflow-x-auto pb-2 mb-4';
         Object.keys(DANI_TOPICS).forEach(function (k) {
@@ -1587,6 +1655,561 @@
         setTimeout(function () { speak(target.en, false, null); }, 180);
       }
 
+      /* ================= ЖИВОЙ ГОЛОСОВОЙ РЕПЕТИТОР (MIA / GEMINI LIVE) ================= */
+      const liveState = {
+        status: 'idle', // idle | connecting | listening | speaking | error
+        session: null,
+        mediaStream: null,
+        audioEl: null,
+        muted: false,
+        secondsLeft: 300,
+        timerId: null,
+        wrapUpSent: false,
+        transcript: [],
+        liveUserText: '',
+        liveModelText: '',
+        errorMsg: '',
+        showMemory: false,
+      };
+
+      function getTutorConfig() {
+        let workerUrl = '';
+        let geminiKey = '';
+        try {
+          workerUrl = (localStorage.getItem(STORAGE_KEY_WORKER_URL) || '').trim().replace(/\/+$/, '');
+          geminiKey = (localStorage.getItem(STORAGE_KEY_GEMINI_KEY) || '').trim();
+        } catch (e) {}
+        return { workerUrl: workerUrl, geminiKey: geminiKey };
+      }
+
+      function getProfileMemory(profileId) {
+        try {
+          const all = JSON.parse(localStorage.getItem(STORAGE_KEY_TUTOR_MEM) || '{}');
+          return all[profileId] || { summary: '', sessionsCount: 0, lastDate: null };
+        } catch (e) {
+          return { summary: '', sessionsCount: 0, lastDate: null };
+        }
+      }
+
+      function saveProfileMemory(profileId, mem) {
+        try {
+          const all = JSON.parse(localStorage.getItem(STORAGE_KEY_TUTOR_MEM) || '{}');
+          all[profileId] = mem;
+          localStorage.setItem(STORAGE_KEY_TUTOR_MEM, JSON.stringify(all));
+        } catch (e) {}
+      }
+
+      function buildLocalTutorInstruction(p, memorySummary) {
+        const personas = {
+          dani: 'The student is Dani (4 years old, beginner). Speak very slowly, warmly, and playfully using short 3-5 word sentences. Use fun topics (animals, colors, toys, numbers). Celebrate every attempt!',
+          dari: 'The student is Dari (10 years old, elementary). Use clear, encouraging English at A1-A2 level. Ask fun questions about school, hobbies, games, and family. Gently correct grammar or word choice.',
+          jasmine: 'The student is Jasmine (11 years old, elementary+). Use natural everyday English at A2 level, introduce a useful idiom, and gently correct mistakes with a quick better example.',
+          daddy: 'The student is Daddy (40+ years old, pre-intermediate). Have a natural conversation about work, travel, daily life, or interests. Correct grammar and phrasing politely and concisely.',
+        };
+        const base = [
+          'You are Mia, a warm, cheerful, patient female English tutor for a family.',
+          'This is a 5-minute daily live voice conversation.',
+          personas[p.id] || ('The student is ' + p.name + ' (' + p.ageLabel + ', ' + p.level + ').'),
+          'Rules:',
+          '1. Keep replies short and conversational (1-3 sentences).',
+          '2. Gently correct grammar, vocabulary, or pronunciation mistakes with a kind example.',
+          '3. If stuck, briefly help and guide back to English.',
+        ].join('\n');
+        return base + (memorySummary ? '\n\nPersistent memory from previous days:\n' + memorySummary : '\n\nFirst conversation: greet warmly and ask a simple question.');
+      }
+
+      function createLiveTutorBanner(p) {
+        const mem = getProfileMemory(p.id);
+        const doneToday = mem.lastDate === getTodayKey();
+        const card = document.createElement('div');
+        card.className = 'card p-4 mb-5 flex items-center justify-between gap-3 cursor-pointer hover:scale-[1.01] transition';
+        card.style.borderColor = '#ec4899';
+        card.innerHTML =
+          '<div class="flex items-center gap-3">' +
+            '<div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl text-white shrink-0" style="background: linear-gradient(135deg, #ec4899, #8b5cf6);">🎙️</div>' +
+            '<div>' +
+              '<div class="font-black text-sm sm:text-base flex items-center gap-2 flex-wrap">' +
+                '<span>Живой разговор с Mia</span>' +
+                '<span class="text-[11px] px-2 py-0.5 rounded-full text-white" style="background:#ec4899;">5 мин/день</span>' +
+                (doneToday ? '<span class="text-[11px] px-2 py-0.5 rounded-full text-white" style="background:#58cc02;">✓ Сегодня пройдено</span>' : '') +
+              '</div>' +
+              '<div class="text-xs font-bold text-muted">Голосовой репетитор • Постоянная память и мягкий разбор ошибок</div>' +
+            '</div>' +
+          '</div>' +
+          '<span class="px-3.5 py-2 duo-btn duo-btn-blue text-xs shrink-0">Поговорить</span>';
+        card.addEventListener('click', function () {
+          stopTimer();
+          liveState.status = 'idle';
+          liveState.errorMsg = '';
+          liveState.secondsLeft = 300;
+          liveState.wrapUpSent = false;
+          liveState.transcript = [];
+          liveState.liveUserText = '';
+          liveState.liveModelText = '';
+          state.view = 'live_tutor';
+          render();
+        });
+        return card;
+      }
+
+      function renderMiaAvatarSvg() {
+        return (
+          '<svg viewBox="0 0 128 128" class="w-32 h-32 drop-shadow-md">' +
+            '<defs>' +
+              '<linearGradient id="miaBg" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0%" stop-color="#f472b6"/>' +
+                '<stop offset="100%" stop-color="#8b5cf6"/>' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<circle cx="64" cy="64" r="60" fill="url(#miaBg)"/>' +
+            '<path d="M24 58 C24 28, 104 28, 104 58 C100 38, 86 30, 64 30 C42 30, 28 38, 24 58 Z" fill="#312e81"/>' +
+            '<circle cx="64" cy="68" r="34" fill="#fde68a"/>' +
+            '<path d="M30 62 C32 40, 96 40, 98 62 C88 48, 72 44, 64 48 C56 44, 40 48, 30 62 Z" fill="#312e81"/>' +
+            '<circle cx="43" cy="76" r="5" fill="#f472b6" opacity="0.45"/>' +
+            '<circle cx="85" cy="76" r="5" fill="#f472b6" opacity="0.45"/>' +
+            '<g class="mia-eye">' +
+              '<ellipse cx="50" cy="67" rx="5.5" ry="6.5" fill="#1e1b4b"/>' +
+              '<circle cx="52" cy="64.5" r="2" fill="#ffffff"/>' +
+            '</g>' +
+            '<g class="mia-eye">' +
+              '<ellipse cx="78" cy="67" rx="5.5" ry="6.5" fill="#1e1b4b"/>' +
+              '<circle cx="80" cy="64.5" r="2" fill="#ffffff"/>' +
+            '</g>' +
+            '<path class="mia-mouth" d="M55 82 Q64 90 73 82" stroke="#9d174d" stroke-width="3.5" stroke-linecap="round" fill="none"/>' +
+          '</svg>'
+        );
+      }
+
+      function formatMMSS(sec) {
+        const s = Math.max(0, sec);
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      function renderLiveTutor(root) {
+        const p = getProfile(state.activeProfileId);
+        const mem = getProfileMemory(p.id);
+        const cfg = getTutorConfig();
+        const isConfigured = Boolean(cfg.workerUrl || cfg.geminiKey);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'fade-in';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2 mb-4 flex-wrap';
+        top.innerHTML =
+          '<button type="button" id="backFromLiveBtn" class="px-4 py-2 duo-btn duo-btn-neutral text-sm">← Назад</button>' +
+          '<div class="font-black text-base">' + p.avatar + ' ' + escapeHtml(p.name) + ' • 🎙️ Mia</div>' +
+          '<div id="liveTimerBadge" class="px-3 py-1.5 rounded-2xl surface-2 font-black text-sm">⏱ ' + formatMMSS(liveState.secondsLeft) + '</div>';
+        wrap.appendChild(top);
+
+        const stage = document.createElement('div');
+        stage.className = 'card p-6 text-center mb-4';
+        const stateClass = liveState.status === 'speaking' ? 'mia-speaking' : (liveState.status === 'listening' ? 'mia-listening' : '');
+        const statusLabels = {
+          idle: 'Готова к 5-минутной практике',
+          connecting: 'Подключаю живой голос Mia...',
+          listening: 'Mia слушает тебя — говори по-английски!',
+          speaking: 'Mia говорит...',
+          error: 'Не удалось подключиться',
+        };
+        stage.innerHTML =
+          '<div class="mia-avatar-wrap ' + stateClass + ' mb-3">' +
+            '<div class="mia-ring"></div>' +
+            renderMiaAvatarSvg() +
+          '</div>' +
+          '<div class="font-black text-xl mb-1">Mia • English Tutor</div>' +
+          '<div id="liveStatusText" class="text-sm font-bold text-muted mb-4">' + escapeHtml(statusLabels[liveState.status] || '') + '</div>';
+
+        if (!isConfigured) {
+          const warn = document.createElement('div');
+          warn.className = 'p-4 rounded-2xl surface-2 text-left text-xs font-bold mb-4';
+          warn.innerHTML =
+            '<div class="font-black text-sm mb-1">⚙️ Нужна настройка API</div>' +
+            '<p class="text-muted mb-2">Укажи адрес Cloudflare Worker или свой Gemini API Key в настройках, чтобы включить живой голос.</p>' +
+            '<button type="button" id="openSettingsFromLiveBtn" class="px-4 py-2 duo-btn duo-btn-blue text-xs">Открыть настройки</button>';
+          stage.appendChild(warn);
+        }
+
+        if (liveState.errorMsg) {
+          const errBox = document.createElement('div');
+          errBox.className = 'p-3 rounded-2xl text-xs font-bold mb-4 text-left';
+          errBox.style.background = 'var(--wrong-bg)';
+          errBox.style.color = 'var(--wrong-text)';
+          errBox.textContent = liveState.errorMsg;
+          stage.appendChild(errBox);
+        }
+
+        const controls = document.createElement('div');
+        controls.className = 'flex items-center justify-center gap-3 flex-wrap';
+        if (liveState.status === 'idle' || liveState.status === 'error') {
+          const startBtn = document.createElement('button');
+          startBtn.type = 'button';
+          startBtn.className = 'px-6 py-3 duo-btn duo-btn-green text-base';
+          startBtn.textContent = '🎙️ Начать разговор (5 мин)';
+          startBtn.disabled = !isConfigured;
+          startBtn.addEventListener('click', function () { startLiveSession(p); });
+          controls.appendChild(startBtn);
+        } else {
+          const muteBtn = document.createElement('button');
+          muteBtn.type = 'button';
+          muteBtn.className = 'px-4 py-3 duo-btn ' + (liveState.muted ? 'duo-btn-gold' : 'duo-btn-neutral') + ' text-sm';
+          muteBtn.textContent = liveState.muted ? '🔇 Микрофон выкл' : '🎙️ Микрофон вкл';
+          muteBtn.addEventListener('click', toggleLiveMute);
+          controls.appendChild(muteBtn);
+
+          const stopBtn = document.createElement('button');
+          stopBtn.type = 'button';
+          stopBtn.className = 'px-5 py-3 duo-btn duo-btn-red text-sm';
+          stopBtn.textContent = '⏹ Завершить и сохранить';
+          stopBtn.addEventListener('click', function () { finishLiveSession(p); });
+          controls.appendChild(stopBtn);
+        }
+
+        const memBtn = document.createElement('button');
+        memBtn.type = 'button';
+        memBtn.className = 'px-4 py-3 duo-btn duo-btn-neutral text-sm';
+        memBtn.textContent = '🧠 Память (' + (mem.sessionsCount || 0) + ')';
+        memBtn.addEventListener('click', function () {
+          liveState.showMemory = !liveState.showMemory;
+          render();
+        });
+        controls.appendChild(memBtn);
+        stage.appendChild(controls);
+        wrap.appendChild(stage);
+
+        if (liveState.showMemory) {
+          const memCard = document.createElement('div');
+          memCard.className = 'card p-4 mb-4 text-sm';
+          memCard.innerHTML =
+            '<div class="flex items-center justify-between mb-2">' +
+              '<div class="font-black">🧠 Что Mia помнит о ' + escapeHtml(p.name) + '</div>' +
+              '<button type="button" id="clearMemBtn" class="text-xs font-bold text-rose-500">Очистить</button>' +
+            '</div>' +
+            '<div class="text-xs font-semibold text-muted whitespace-pre-wrap">' +
+              escapeHtml(mem.summary || 'Пока нет сохранённых заметок. После первого разговора Mia запомнит темы и ошибки!') +
+            '</div>';
+          wrap.appendChild(memCard);
+        }
+
+        if (liveState.transcript.length > 0 || liveState.liveUserText || liveState.liveModelText) {
+          const chatCard = document.createElement('div');
+          chatCard.className = 'card p-4 mb-4 space-y-2 max-h-64 overflow-y-auto';
+          liveState.transcript.forEach(function (item) {
+            const row = document.createElement('div');
+            row.className = 'text-xs font-bold p-2.5 rounded-xl ' + (item.role === 'user' ? 'surface-2 text-right' : '');
+            if (item.role === 'model') { row.style.background = 'rgba(236,72,153,0.12)'; }
+            row.innerHTML = '<span class="opacity-60 mr-1">' + (item.role === 'user' ? escapeHtml(p.name) + ':' : 'Mia:') + '</span>' + escapeHtml(item.text);
+            chatCard.appendChild(row);
+          });
+          if (liveState.liveUserText) {
+            const r = document.createElement('div');
+            r.className = 'text-xs font-bold p-2.5 rounded-xl surface-2 text-right opacity-75';
+            r.textContent = p.name + ': ' + liveState.liveUserText;
+            chatCard.appendChild(r);
+          }
+          if (liveState.liveModelText) {
+            const r = document.createElement('div');
+            r.className = 'text-xs font-bold p-2.5 rounded-xl opacity-85';
+            r.style.background = 'rgba(236,72,153,0.12)';
+            r.textContent = 'Mia: ' + liveState.liveModelText;
+            chatCard.appendChild(r);
+          }
+          wrap.appendChild(chatCard);
+        }
+
+        if (liveState.session) {
+          const textForm = document.createElement('form');
+          textForm.className = 'flex gap-2';
+          textForm.innerHTML =
+            '<input id="liveTextInput" type="text" class="flex-1 px-4 py-3 rounded-2xl card font-bold text-sm focus:outline-none" placeholder="Написать слово или фразу текстом..." />' +
+            '<button type="submit" class="px-5 py-3 duo-btn duo-btn-blue text-sm">Отправить</button>';
+          textForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const inp = document.getElementById('liveTextInput');
+            const txt = (inp.value || '').trim();
+            if (!txt || !liveState.session) return;
+            inp.value = '';
+            liveState.transcript.push({ role: 'user', text: txt });
+            render();
+            try {
+              await liveState.session.send({
+                event_type: 'input',
+                content: [{ type: 'text', text: txt }],
+                mode: 'immediate',
+              });
+            } catch (err) {}
+          });
+          wrap.appendChild(textForm);
+        }
+
+        root.appendChild(wrap);
+
+        document.getElementById('backFromLiveBtn').addEventListener('click', function () {
+          cleanupLiveSession();
+          state.view = p.id === 'dani' ? 'dani' : 'lesson_select';
+          render();
+        });
+        const openSetBtn = document.getElementById('openSettingsFromLiveBtn');
+        if (openSetBtn) openSetBtn.addEventListener('click', openSettingsModal);
+        const clearMemBtn = document.getElementById('clearMemBtn');
+        if (clearMemBtn) {
+          clearMemBtn.addEventListener('click', function () {
+            saveProfileMemory(p.id, { summary: '', sessionsCount: 0, lastDate: null });
+            showToast('Память очищена', '🧹', '#1cb0f6');
+            render();
+          });
+        }
+      }
+
+      function toggleLiveMute() {
+        liveState.muted = !liveState.muted;
+        if (liveState.session && liveState.session.transport && typeof liveState.session.transport.setAudioEnabled === 'function') {
+          liveState.session.transport.setAudioEnabled(!liveState.muted);
+        } else if (liveState.mediaStream) {
+          liveState.mediaStream.getAudioTracks().forEach(function (t) { t.enabled = !liveState.muted; });
+        }
+        render();
+      }
+
+      function cleanupLiveSession() {
+        if (liveState.timerId) { clearInterval(liveState.timerId); liveState.timerId = null; }
+        if (liveState.session) {
+          try { liveState.session.complete(); } catch (e) {}
+          liveState.session = null;
+        }
+        if (liveState.mediaStream) {
+          liveState.mediaStream.getTracks().forEach(function (t) { t.stop(); });
+          liveState.mediaStream = null;
+        }
+        if (liveState.audioEl) {
+          liveState.audioEl.srcObject = null;
+          liveState.audioEl = null;
+        }
+        liveState.status = 'idle';
+        liveState.muted = false;
+      }
+
+      async function startLiveSession(p) {
+        const cfg = getTutorConfig();
+        if (!cfg.workerUrl && !cfg.geminiKey) return;
+
+        liveState.status = 'connecting';
+        liveState.errorMsg = '';
+        liveState.secondsLeft = 300;
+        liveState.wrapUpSent = false;
+        render();
+
+        try {
+          let mem = getProfileMemory(p.id);
+          if (cfg.workerUrl) {
+            try {
+              const mr = await fetch(cfg.workerUrl + '/api/memory?profileId=' + encodeURIComponent(p.id));
+              if (mr.ok) {
+                const md = await mr.json();
+                if (md.summary) { mem.summary = md.summary; saveProfileMemory(p.id, mem); }
+              }
+            } catch (e) {}
+          }
+
+          const mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          });
+          liveState.mediaStream = mediaStream;
+
+          const audioEl = document.createElement('audio');
+          audioEl.autoplay = true;
+          liveState.audioEl = audioEl;
+
+          const sdk = await import('https://esm.sh/@google/genai@latest');
+          const GoogleGenAI = sdk.GoogleGenAI;
+          const InteractionWebRTCTransport = sdk.InteractionWebRTCTransport;
+
+          let interactionId = '';
+          let connectKey = cfg.geminiKey;
+
+          if (cfg.workerUrl) {
+            const res = await fetch(cfg.workerUrl + '/api/session', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                profileId: p.id,
+                profileName: p.name,
+                ageLabel: p.ageLabel,
+                level: p.level,
+                memorySummary: mem.summary || '',
+              }),
+            });
+            if (!res.ok) {
+              const errData = await res.json().catch(function () { return {}; });
+              throw new Error(errData.error || ('Ошибка сервера: ' + res.status));
+            }
+            const data = await res.json();
+            interactionId = data.interactionId;
+            connectKey = data.authToken;
+          } else {
+            const serverAi = new GoogleGenAI({ apiKey: cfg.geminiKey, apiVersion: 'v1beta' });
+            const interaction = await serverAi.interactions.create({
+              model: 'gemini-live-1',
+              store: false,
+              system_instruction: buildLocalTutorInstruction(p, mem.summary || ''),
+              generation_config: {
+                thinking_level: 'low',
+                speech_config: [{ voice: 'Fola', language: 'en-US' }],
+              },
+              api_version: 'v1beta',
+            });
+            interactionId = interaction.id;
+          }
+
+          const clientAi = new GoogleGenAI({ apiKey: connectKey, apiVersion: 'v1beta' });
+          const transport = new InteractionWebRTCTransport({ mediaStream: mediaStream, audioElement: audioEl });
+          const session = await clientAi.interactions.connect(
+            interactionId,
+            { transport: transport, api_version: 'v1beta' },
+            { timeout_ms: 30000 }
+          );
+
+          liveState.session = session;
+          liveState.status = 'listening';
+          render();
+
+          liveState.timerId = setInterval(function () {
+            liveState.secondsLeft -= 1;
+            const badge = document.getElementById('liveTimerBadge');
+            if (badge) badge.textContent = '⏱ ' + formatMMSS(liveState.secondsLeft);
+
+            if (liveState.secondsLeft === 35 && !liveState.wrapUpSent && liveState.session) {
+              liveState.wrapUpSent = true;
+              try {
+                liveState.session.send({
+                  event_type: 'input',
+                  content: [{ type: 'text', text: '[System note: 30 seconds left in today\'s 5-minute session. Please warmly wrap up, summarize 1-2 corrections or new words, praise the student, and say goodbye until tomorrow!]' }],
+                  mode: 'queue',
+                });
+              } catch (e) {}
+            }
+            if (liveState.secondsLeft <= 0) {
+              finishLiveSession(p);
+            }
+          }, 1000);
+
+          (async function readEvents() {
+            try {
+              for await (const ev of session.receive()) {
+                if (!liveState.session) break;
+                const t = ev.event_type;
+                if (t === 'output.audio.start') {
+                  liveState.status = 'speaking';
+                  render();
+                } else if (t === 'interaction.status_update' && ev.status === 'idle') {
+                  liveState.status = 'listening';
+                  render();
+                } else if (t === 'output.transcript.delta') {
+                  if (ev.source === 'user') liveState.liveUserText += (ev.text || '');
+                  else if (ev.source === 'model') liveState.liveModelText += (ev.text || '');
+                  render();
+                } else if (t === 'output.transcript.stop') {
+                  if (ev.source === 'user' && liveState.liveUserText.trim()) {
+                    liveState.transcript.push({ role: 'user', text: liveState.liveUserText.trim() });
+                    liveState.liveUserText = '';
+                  } else if (ev.source === 'model' && liveState.liveModelText.trim()) {
+                    liveState.transcript.push({ role: 'model', text: liveState.liveModelText.trim() });
+                    liveState.liveModelText = '';
+                  }
+                  render();
+                } else if (t === 'error') {
+                  liveState.errorMsg = ev.error?.message || 'Ошибка сессии Gemini Live';
+                  render();
+                }
+              }
+            } catch (err) {
+              if (liveState.session) {
+                liveState.errorMsg = err?.message || 'Соединение прервано';
+                cleanupLiveSession();
+                liveState.status = 'error';
+                render();
+              }
+            }
+          })();
+        } catch (err) {
+          cleanupLiveSession();
+          liveState.status = 'error';
+          liveState.errorMsg = err?.message || 'Не удалось запустить голосовой разговор';
+          render();
+        }
+      }
+
+      async function finishLiveSession(p) {
+        const transcriptText = liveState.transcript.map(function (x) {
+          return (x.role === 'user' ? p.name : 'Mia') + ': ' + x.text;
+        }).join('\n');
+        cleanupLiveSession();
+
+        const today = getTodayKey();
+        const mem = getProfileMemory(p.id);
+        let newSummary = mem.summary || '';
+        const cfg = getTutorConfig();
+
+        if (transcriptText) {
+          if (cfg.workerUrl) {
+            try {
+              const r = await fetch(cfg.workerUrl + '/api/summarize', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ profileId: p.id, profileName: p.name, transcript: transcriptText, previousSummary: mem.summary }),
+              });
+              if (r.ok) {
+                const d = await r.json();
+                if (d.summary) newSummary = d.summary;
+              }
+            } catch (e) {}
+          } else if (cfg.geminiKey) {
+            try {
+              const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts: [{ text: 'Summarize in 3-5 short bullets (max 500 chars) what this student practiced and mistakes to remember for next time:\n\n' + (mem.summary ? 'Previous:\n' + mem.summary + '\n\n' : '') + 'Today:\n' + transcriptText.slice(-5000) }] }],
+                }),
+              });
+              if (r.ok) {
+                const d = await r.json();
+                const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                if (txt) newSummary = txt;
+              }
+            } catch (e) {}
+          } else {
+            newSummary = (mem.summary ? mem.summary + '\n' : '') + today + ': ' + transcriptText.slice(-300);
+          }
+
+          const updatedMem = {
+            summary: newSummary,
+            sessionsCount: (mem.sessionsCount || 0) + 1,
+            lastDate: today,
+          };
+          saveProfileMemory(p.id, updatedMem);
+
+          if (cfg.workerUrl) {
+            try {
+              await fetch(cfg.workerUrl + '/api/memory', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ profileId: p.id, summary: newSummary, sessionsCount: updatedMem.sessionsCount, lastSessionDate: today }),
+              });
+            } catch (e) {}
+          }
+
+          p.stars += 1;
+          p.xp = (p.xp || 0) + 25;
+          if (p.lastDone !== today) { p.streak += 1; p.lastDone = today; }
+          saveProfiles();
+          showToast('Разговор сохранён! +1 ⭐ и +25 XP', '🎙️', '#58cc02');
+        }
+        render();
+      }
+
       /* --- ЭКРАН «СЕМЬЯ / ПРОГРЕСС» --- */
       function renderProgress(root) {
         const today = getTodayKey();
@@ -1643,6 +2266,9 @@
       /* ================= МОДАЛЬНЫЕ ОКНА ================= */
       function openSettingsModal() {
         document.getElementById('appNameInput').value = state.appName;
+        const cfg = getTutorConfig();
+        document.getElementById('workerUrlInput').value = cfg.workerUrl;
+        document.getElementById('geminiKeyInput').value = cfg.geminiKey;
         const m = document.getElementById('settingsModal');
         m.classList.remove('hidden'); m.classList.add('flex');
       }
@@ -1717,8 +2343,15 @@
             document.getElementById('appTitleHeader').textContent = val;
             document.title = val;
           }
+          const wUrl = document.getElementById('workerUrlInput').value.trim().replace(/\/+$/, '');
+          const gKey = document.getElementById('geminiKeyInput').value.trim();
+          try {
+            localStorage.setItem(STORAGE_KEY_WORKER_URL, wUrl);
+            localStorage.setItem(STORAGE_KEY_GEMINI_KEY, gKey);
+          } catch (e) {}
           closeSettingsModal();
           showToast('Настройки сохранены', '✅', '#58cc02');
+          if (state.view === 'live_tutor') render();
         });
         document.getElementById('progressBtn').addEventListener('click', function () {
           stopTimer(); state.view = 'progress'; render();
